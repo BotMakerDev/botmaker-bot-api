@@ -14,8 +14,12 @@ the same classes.
 - `calls`: `Calls.bot(CalledBot).run()` calls a bot the pom links and waits for its `CallResult`; `Ending.fail(why)`
   is how a called bot ends failed; `CalledBot` is a linked bot's coordinate, written by the host into the bot's
   `calls/Bots.java`, never by hand.
-- Each capability is answered by a `Service` the run's agent installs before the bot's `main` (`Calls.serve`), the way
-  `Claims.serve` is; with none (a test, a plain `java`), each answers what a run alone would.
+- `params`: `@Param` groups and `Params` (set, get, known, forget, refresh a parameter by its method reference);
+  `pools`: `@Pools`, `Pool`, `Claims`; `secrets`: `Secret`, a secret's name, never its value (moved in 2026-11-29).
+  A condition on a parameter names the SDK's `Condition`, so it is the SDK's `Need.when`.
+- Each capability is answered by a `Service` the run's agent installs before the bot's `main` (`Calls.serve`,
+  `Claims.serve`); with none (a test, a plain `java`), each answers what a run alone would. `Params.Service` is the
+  exception: the SDK registers it by `ServiceLoader`, so a test of the SDK reads parameters with no agent.
 
 ## Rules
 

@@ -13,3 +13,8 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
   bot the pom links and waits for its `CallResult` (`Done`, `Failed(why)`, `Stopped`); a called bot ends failed by
   `Ending.fail(why)`. `CalledBot` names a linked bot by its coordinate; the host writes each one into `calls/Bots.java`.
   Served by the run's agent (`Calls.serve`); with none, a call answers `Failed`.
+- **A bot's parameters, pools, claims and secrets** (2026-11-29), moved here from the contract and the SDK:
+  `com.botmaker.bot.params.Param` and `Params`, `com.botmaker.bot.pools.Pools`, `Pool` and `Claims`,
+  `com.botmaker.bot.secrets.Secret`. `Params` is answered by the `Params.Service` the bot's runtime registers
+  (`ServiceLoader`, the SDK's); `Pool.fills` takes a `Params.Of`. A condition on a parameter stays the SDK's
+  (`Need.when`).
