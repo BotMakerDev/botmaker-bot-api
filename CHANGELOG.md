@@ -15,6 +15,9 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
   Served by the run's agent (`Calls.serve`); with none, a call answers `Failed`.
 - **A bot's parameters, pools, claims and secrets** (2026-11-29), moved here from the contract and the SDK:
   `com.botmaker.bot.params.Param` and `Params`, `com.botmaker.bot.pools.Pools`, `Pool` and `Claims`,
-  `com.botmaker.bot.secrets.Secret`. `Params` is answered by the `Params.Service` the bot's runtime registers
-  (`ServiceLoader`, the SDK's); `Pool.fills` takes a `Params.Of`. A condition on a parameter stays the SDK's
+  `com.botmaker.bot.secrets.Secret`. `Pool.fills` takes a `Params.Of`. A condition on a parameter stays the SDK's
   (`Need.when`).
+- **`Params` keeps the run's memory itself** (2026-11-29): `ParamsMemory` holds what a run set, each value's kept
+  time, staleness and a reloaded generation, with the JDK only. Two doors the bot's runtime registers
+  (`ServiceLoader`): `ParamsWriter` writes a kept value into `params/` (with none, the value stays in memory, one
+  warning) and `Refresh` knows the game's facts (with none, `Params.refresh` answers `known`).

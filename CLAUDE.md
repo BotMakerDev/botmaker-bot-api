@@ -18,8 +18,11 @@ the same classes.
   `pools`: `@Pools`, `Pool`, `Claims`; `secrets`: `Secret`, a secret's name, never its value (moved in 2026-11-29).
   A condition on a parameter names the SDK's `Condition`, so it is the SDK's `Need.when`.
 - Each capability is answered by a `Service` the run's agent installs before the bot's `main` (`Calls.serve`,
-  `Claims.serve`); with none (a test, a plain `java`), each answers what a run alone would. `Params.Service` is the
-  exception: the SDK registers it by `ServiceLoader`, so a test of the SDK reads parameters with no agent.
+  `Claims.serve`); with none (a test, a plain `java`), each answers what a run alone would.
+- `Params` keeps the run's memory itself (`ParamsMemory`: values set, kept time, staleness, parts, a reloaded
+  generation; 2026-11-29). Its two doors are found by `ServiceLoader`, so a test of the SDK reads and writes parameters
+  with no agent: `ParamsWriter` writes a kept value into `params/` (the SDK's `RunParams`; none: memory only, one
+  warning), `Refresh` knows the game's facts (the SDK's `SdkRefresh`; none: no group is facts, `refresh` is `known`).
 
 ## Rules
 

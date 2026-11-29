@@ -4,10 +4,7 @@
 package com.botmaker.bot.params;
 
 import java.io.Serializable;
-import java.util.Iterator;
 import java.util.Optional;
-import java.util.ServiceConfigurationError;
-import java.util.ServiceLoader;
 import java.util.function.Function;
 
 /**
@@ -23,8 +20,8 @@ import java.util.function.Function;
  * the method directly reads the value this run was compiled with, so a run reads what it may have set through
  * {@link #get} or {@link #known}. A condition on a parameter is its plugin's: the SDK's {@code Need.when}.
  *
- * <p>Each call is answered by the {@link Service} the bot's runtime provides ({@link ServiceLoader}, the SDK's); with
- * none, each call is refused.
+ * <p>The run's memory is {@link ParamsMemory}; what it keeps is written by the runtime's {@link ParamsWriter}, and a
+ * game fact is read again by its {@link Refresh}. Without them (a plain {@code java}), a value set is held in memory.
  */
 public final class Params {
 
@@ -35,28 +32,6 @@ public final class Params {
     public interface Of<G, T> extends Function<G, T>, Serializable {}
 
     /**
-     * Answers each call of {@link Params}: implemented by the bot's runtime only, found by {@link ServiceLoader}, so a
-     * member added later is abstract. Each method is the one of {@link Params} of the same name.
-     */
-    public interface Service {
-
-        /** See {@link Params#set}. */
-        <G, T> void set(Of<G, T> parameter, T value);
-
-        /** See {@link Params#get}. */
-        <G, T> T get(Of<G, T> parameter);
-
-        /** See {@link Params#known}. */
-        <G, T> Optional<T> known(Of<G, T> parameter);
-
-        /** See {@link Params#forget}. */
-        <G, T> void forget(Of<G, T> parameter);
-
-        /** See {@link Params#refresh}. */
-        <G, T> Optional<T> refresh(Of<G, T> parameter);
-    }
-
-    /**
      * Makes {@code value} the parameter's value: this run sees it at once, and it is written into the bot's
      * {@code params/} folder for the next run, with the time. A value that cannot be written (no source beside the
      * run, a type the plugins cannot spell) stays in memory for this run, with one warning.
@@ -64,12 +39,12 @@ public final class Params {
      * @throws IllegalArgumentException for a parameter that changes outside a run, or a lambda
      */
     public static <G, T> void set(Of<G, T> parameter, T value) {
-        service().set(parameter, value);
+        ParamsMemory.set(parameter, value);
     }
 
     /** The parameter's value: what this run set, else what its method returns. Unknown or stale reads the same. */
     public static <G, T> T get(Of<G, T> parameter) {
-        return service().get(parameter);
+        return ParamsMemory.get(parameter, parameter);
     }
 
     /**
@@ -77,7 +52,7 @@ public final class Params {
      * is past what the readout feeding it holds; any other parameter answers its value.
      */
     public static <G, T> Optional<T> known(Of<G, T> parameter) {
-        return service().known(parameter);
+        return ParamsMemory.known(parameter, parameter);
     }
 
     /**
@@ -87,7 +62,7 @@ public final class Params {
      * @throws IllegalArgumentException for a parameter that changes outside a run, or a lambda
      */
     public static <G, T> void forget(Of<G, T> parameter) {
-        service().forget(parameter);
+        ParamsMemory.forget(parameter);
     }
 
     /**
@@ -96,65 +71,6 @@ public final class Params {
      * answers {@link #known}.
      */
     public static <G, T> Optional<T> refresh(Of<G, T> parameter) {
-        return service().refresh(parameter);
-    }
-
-    private static Service service() {
-        return Found.SERVICE;
-    }
-
-    /** The runtime's service, looked up once, on the first call. */
-    private static final class Found {
-
-        static final Service SERVICE = find();
-
-        /**
-         * Looks beside this class first, where a bot's runtime sits on its own classpath, then on the thread's
-         * context loader: this class may come parent-first from a host while the runtime is a plugin's.
-         */
-        private static Service find() {
-            ClassLoader own = Params.class.getClassLoader();
-            ClassLoader context = Thread.currentThread().getContextClassLoader();
-            for (ClassLoader loader : new ClassLoader[] {own, context}) {
-                if (loader == null) continue;
-                try {
-                    Iterator<Service> found = ServiceLoader.load(Service.class, loader).iterator();
-                    if (found.hasNext()) return found.next();
-                } catch (ServiceConfigurationError broken) {
-                    // a provider named but not loadable: the next loader, else none
-                }
-            }
-            return None.NONE;
-        }
-    }
-
-    /** No runtime on the classpath (a plain {@code java}, a test of bot-api alone): every call is refused. */
-    private enum None implements Service {
-        NONE;
-
-        @Override
-        public <G, T> void set(Of<G, T> parameter, T value) {
-            throw new IllegalStateException("A parameter is set only in a BotMaker run");
-        }
-
-        @Override
-        public <G, T> T get(Of<G, T> parameter) {
-            throw new IllegalStateException("A parameter is read only in a BotMaker run");
-        }
-
-        @Override
-        public <G, T> Optional<T> known(Of<G, T> parameter) {
-            return Optional.ofNullable(get(parameter));
-        }
-
-        @Override
-        public <G, T> void forget(Of<G, T> parameter) {
-            throw new IllegalStateException("A parameter is forgotten only in a BotMaker run");
-        }
-
-        @Override
-        public <G, T> Optional<T> refresh(Of<G, T> parameter) {
-            return known(parameter);
-        }
+        return ParamsMemory.refresh(parameter, parameter);
     }
 }

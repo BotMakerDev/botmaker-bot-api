@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: 2026 LiQiyeDev
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+package com.botmaker.bot.params;
+
+import java.lang.reflect.Method;
+import java.time.Instant;
+import java.util.ServiceLoader;
+
+/**
+ * Writes what a run keeps into the bot's {@code params/} folder, for the next run: the door {@link Params#set} and
+ * {@link Params#forget} reach once the value is in memory. Implemented by the bot's runtime only, found by
+ * {@link ServiceLoader} (the SDK's, 2026-11-29); with none, a kept value is held in memory for this run, with one
+ * warning.
+ *
+ * <p>Called with the value already checked and held: a write that fails changes nothing the run reads, so an
+ * implementation says why itself and never throws.
+ */
+public interface ParamsWriter {
+
+    /** Writes {@code value} as {@code parameter}'s value, kept at {@code at} ({@code @Param.Kept}). */
+    void keep(Method parameter, Object value, Instant at);
+
+    /** Writes {@code parameter} back to its starting value, without a time. */
+    void forget(Method parameter);
+}
