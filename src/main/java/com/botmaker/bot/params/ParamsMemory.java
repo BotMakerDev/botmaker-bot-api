@@ -108,6 +108,18 @@ public final class ParamsMemory {
         return Optional.ofNullable(SET.get(parameter)).map(Held::value);
     }
 
+    /** Every parameter this run set, with its value: what a call of another bot hands on (2026-11-29). */
+    public static synchronized Map<Method, Object> setValues() {
+        Map<Method, Object> out = new HashMap<>();
+        SET.forEach((parameter, held) -> out.put(parameter, held.value()));
+        return out;
+    }
+
+    /** Every parameter this run forgot: back at its starting value for the rest of the run. */
+    public static synchronized Set<Method> forgotten() {
+        return Set.copyOf(FORGOTTEN);
+    }
+
     /** What this run set for the parameter {@code reference} names, else what {@code method} answers on its group. */
     public static <G, T> T get(Serializable reference, Function<G, T> method) {
         Optional<Part> part = partOf(reference);
