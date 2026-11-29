@@ -1,0 +1,41 @@
+# JReleaser — what ONE release of this repository looks like: the GitHub Release and its notes, run by this
+# repository's own CI on a version tag (.github/workflows/ci.yml, the `release` job). sluice tags; this carries the
+# notes. Why it runs here and not from the umbrella: botmaker-studio-api's jreleaser.yml, whose reasons hold as they
+# are. Nothing here touches an ordinary build.
+
+project:
+  name: botmaker-bot-api
+  description: What every BotMaker bot uses, whatever its plugins.
+  longDescription: |
+    The contract between a bot and the host, and through the host between bots: its parameters, pools and
+    claims, its secrets, and calls of another bot. A few classes with no dependencies, served at run time by
+    the run's agent.
+  authors:
+    - LiQiyeDev
+  license: PolyForm-Noncommercial-1.0.0
+  copyright: LiQiyeDev
+  inceptionYear: '2026'
+  links:
+    homepage: https://github.com/BotMakerDev/botmaker-bot-api
+  languages:
+    java:
+      groupId: com.github.BotMakerDev
+      artifactId: botmaker-bot-api
+      version: '25'
+
+release:
+  github:
+    owner: BotMakerDev
+    name: botmaker-bot-api
+    tagName: 'v{{projectVersion}}'
+    releaseName: 'v{{projectVersion}}'
+    # sluice created and pushed the tag, and wrote the release page as it tagged.
+    skipTag: true
+    overwrite: false
+    update:
+      enabled: true
+      sections:
+        - ASSETS
+    # The CHANGELOG.md section for exactly this version, extracted by tools/changelog-section.sh.
+    changelog:
+      external: target/jreleaser-changelog.md

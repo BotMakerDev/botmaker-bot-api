@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+      groupId is com.github.BotMakerDev because JitPack serves this repo as com.github.BotMakerDev:botmaker-bot-api:<tag>.
+      The version is real: -SNAPSHOT on main, the release version on a tag; only the release moves it (umbrella
+      docs/refactor/43-real-versions.md).
+    -->
+    <groupId>com.github.BotMakerDev</groupId>
+    <artifactId>botmaker-bot-api</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <licenses>
+        <license>
+            <name>PolyForm-Noncommercial-1.0.0</name>
+            <url>https://polyformproject.org/licenses/noncommercial/1.0.0</url>
+        </license>
+    </licenses>
+
+    <name>BotMaker Bot API</name>
+    <description>
+        What every BotMaker bot uses, whatever its plugins: its parameters, pools and claims, its secrets, and calls
+        of another bot. No dependencies; served at run time by the run's agent (spec 2026-11-29-bot-contract-design.md).
+    </description>
+
+    <!-- No dependency, so no flatten: the committed pom is the pom a consumer resolves. -->
+    <properties>
+        <maven.compiler.release>25</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <junit.version>5.10.2</junit.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- 3.11.0: the newest that JitPack's Maven 3.9.9 ceiling admits (umbrella CLAUDE.md § JitPack). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.11.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+            </plugin>
+        </plugins>
+    </build>
+</project>

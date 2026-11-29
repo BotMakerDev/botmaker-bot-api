@@ -1,0 +1,7 @@
+jdk:
+  - openjdk25
+install:
+  # .jitpack/build.sh is a copy of the umbrella's tools/jitpack/build.sh, which the release's JitpackScriptGate keeps
+  # identical: its own Maven 3.9.9, Google's mirror of Central first, a 429 retried (umbrella doc 43). This module
+  # pins no BotMaker upstream and has no dependency, so the committed pom is the pom a consumer resolves.
+  - bash .jitpack/build.sh

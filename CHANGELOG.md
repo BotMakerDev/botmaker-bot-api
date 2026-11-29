@@ -1,0 +1,15 @@
+# Changelog
+
+What each released version of `botmaker-bot-api` changes, in a few bullets. sluice refuses to cut a version with no
+section here; the release stamps `## [Unreleased]` with the version and date.
+
+Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
+
+## [Unreleased]
+
+### Added
+
+- **Calls of another bot** (2026-11-29, spec `2026-11-29-bot-contract-design.md`): `Calls.bot(Bots.X).run()` runs the
+  bot the pom links and waits for its `CallResult` (`Done`, `Failed(why)`, `Stopped`); a called bot ends failed by
+  `Ending.fail(why)`. `CalledBot` names a linked bot by its coordinate; the host writes each one into `calls/Bots.java`.
+  Served by the run's agent (`Calls.serve`); with none, a call answers `Failed`.
