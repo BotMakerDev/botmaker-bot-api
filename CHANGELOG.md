@@ -11,6 +11,14 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
 - **`Calls.call(bot)`** (2026-12-02): runs a linked bot and goes on only when it did what it is for; a call that
   failed or was stopped fails this run, saying which bot and why. The editor's built-in *Call a Bot* block writes it.
+- **Linked parameters** (2026-11-30, spec `2026-11-30-linked-parameters-design.md`): `Link<T>` in
+  `com.botmaker.bot.calls`, written by BotMaker into the bot's `calls/Links.java`, names the called bots' parameters
+  that take one of the bot's own parameters' value. Nothing applies it at a call yet.
+
+### Changed
+
+- A part such as `Login::name` names the parameter of the bot's own groups (in `params/` or `params/bot/`) when one
+  holds the type; the copy of a called bot's group, or a plugin's, counts only when none does.
 
 ## [0.1.0] — 2026-11-30
 

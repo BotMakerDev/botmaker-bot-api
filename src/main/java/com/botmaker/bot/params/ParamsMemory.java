@@ -57,9 +57,9 @@ public final class ParamsMemory {
 
     /**
      * A part of a record parameter (2026-11-17): {@code Login::email} names the email of the bot's one parameter of
-     * type {@code Login}.
+     * type {@code Login}, its own groups' before any other's.
      *
-     * @param parameter the bot's one parameter of the record's type, {@code SignInParams.login}
+     * @param parameter the one parameter of the record's type, {@code SignInParams.login}
      * @param accessor  the record's accessor, {@code Login.email}
      */
     public record Part(Method parameter, Method accessor) {}
@@ -291,9 +291,21 @@ public final class ParamsMemory {
     }
 
     /**
-     * The part {@code reference} names, when it names a part of a value; empty for a parameter.
+     * Whether {@code parameter} is of one of the bot's own groups: its package is {@code params}, or under
+     * {@code params.bot}. A group under any other folder of {@code params} is a plugin's, or a called bot's copy.
+     */
+    private static boolean isOwn(Method parameter) {
+        List<String> names = List.of(parameter.getDeclaringClass().getPackageName().split("\\."));
+        int params = names.lastIndexOf("params");
+        return params >= 0 && (params == names.size() - 1 || names.get(params + 1).equals("bot"));
+    }
+
+    /**
+     * The part {@code reference} names, when it names a part of a value; empty for a parameter. The bot's own groups
+     * answer first (2026-11-30): the copy of a called bot's group, or a plugin's, counts only when no own group holds
+     * the value's type.
      *
-     * @throws IllegalArgumentException when the bot has no parameter of the value's type, or several
+     * @throws IllegalArgumentException when no group holds a parameter of the value's type, or several that count
      */
     public static Optional<Part> partOf(Serializable reference) {
         Objects.requireNonNull(reference, "parameter");
@@ -303,12 +315,14 @@ public final class ParamsMemory {
         Method method = named(reference);
         if (!isPart(method)) return Optional.empty();
         Class<?> record = method.getDeclaringClass();
-        List<Method> holding = groups.stream()
+        List<Method> all = groups.stream()
                 .filter(group -> group.isAnnotationPresent(Param.class))
                 .flatMap(group -> Arrays.stream(group.getDeclaredMethods()))
                 .filter(each -> each.getReturnType() == record && each.getParameterCount() == 0
                         && !Modifier.isStatic(each.getModifiers()) && !each.isSynthetic())
                 .toList();
+        List<Method> own = all.stream().filter(ParamsMemory::isOwn).toList();
+        List<Method> holding = own.isEmpty() ? all : own;
         String said = record.getSimpleName() + "::" + method.getName() + " names a part of a " + record.getSimpleName();
         if (holding.isEmpty()) {
             throw new IllegalArgumentException(said + ", and the bot has no parameter of that type: give a @Param"
