@@ -5,7 +5,7 @@ section here; the release stamps `## [Unreleased]` with the version and date.
 
 Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
-## [Unreleased]
+## [0.1.0] — 2026-11-30
 
 ### Added
 
