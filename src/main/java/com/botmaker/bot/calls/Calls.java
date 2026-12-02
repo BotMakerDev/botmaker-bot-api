@@ -34,6 +34,17 @@ public final class Calls {
     }
 
     /**
+     * Runs {@code bot} and waits for its end, going on only when it did what it is for: a call that failed or was
+     * stopped fails this run ({@link Ending#fail}), saying which bot and why ({@code "GoogleSignOut failed: no
+     * account"}). The editor's built-in <i>Call a Bot</i> block, offered whatever the bot's plugins; {@code
+     * bot(…).run()} is the call for code that goes on by its {@link CallResult}.
+     */
+    public static void call(CalledBot bot) {
+        CallResult result = bot(bot).run();
+        if (!(result instanceof CallResult.Done)) Ending.fail(bot.artifactId() + " " + result.words());
+    }
+
+    /**
      * Installs the service that runs this run's calls. For the run's agent, before the bot's {@code main}: the first
      * service installed stays for the whole run.
      *

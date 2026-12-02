@@ -41,9 +41,13 @@ class CallsTest {
     void noServiceAnswersFailedAndAServiceIsServedOnce() {
         CallResult unserved = Calls.bot(CalledBot.from("g:a")).run();
         assertTrue(assertInstanceOf(CallResult.Failed.class, unserved).why().contains("BotMaker run"));
+        Ending.Failed failed = assertThrows(Ending.Failed.class, () -> Calls.call(CalledBot.from("g:SignOut")),
+                "the block's call fails this run when the called bot did not end done");
+        assertTrue(failed.why().startsWith("SignOut failed: "), failed.why());
 
         Calls.serve(bot -> new CallResult.Done());
         assertInstanceOf(CallResult.Done.class, Calls.bot(CalledBot.from("g:a")).run());
+        Calls.call(CalledBot.from("g:SignOut"));
         assertThrows(IllegalStateException.class, () -> Calls.serve(bot -> new CallResult.Stopped()));
     }
 }

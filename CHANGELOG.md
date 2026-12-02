@@ -5,6 +5,13 @@ section here; the release stamps `## [Unreleased]` with the version and date.
 
 Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
+## [Unreleased]
+
+### Added
+
+- **`Calls.call(bot)`** (2026-12-02): runs a linked bot and goes on only when it did what it is for; a call that
+  failed or was stopped fails this run, saying which bot and why. The editor's built-in *Call a Bot* block writes it.
+
 ## [0.1.0] — 2026-11-30
 
 ### Added
