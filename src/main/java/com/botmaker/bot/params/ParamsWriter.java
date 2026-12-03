@@ -4,6 +4,7 @@
 package com.botmaker.bot.params;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Type;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.ServiceLoader;
@@ -30,6 +31,14 @@ public interface ParamsWriter {
      * bot's parameter to a plugin's type; empty when no plugin of this bot can write it.
      */
     default Optional<String> java(Object value) {
+        return Optional.empty();
+    }
+
+    /**
+     * The value {@code java} writes, as a {@code type}: what a called run reads a call's value with. Empty when no
+     * plugin of this bot reads it as one.
+     */
+    default Optional<Object> read(Type type, String java) {
         return Optional.empty();
     }
 }

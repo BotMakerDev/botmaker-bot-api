@@ -13,6 +13,7 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
   never released): a call reaches a called bot's parameter by `Call.set("pkg.Group#method", value)` only; the entries
   below that name `FromCaller` describe the unreleased first design.
 - Added for the above: `ParamsWriter.java(value)`, a value as Java, so a call can set a plugin's type.
+- Added with it: `ParamsWriter.read(type, java)`, a call's value read back as the parameter's declared type.
 
 ### Added
 
