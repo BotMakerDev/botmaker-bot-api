@@ -137,6 +137,18 @@ public @interface Param {
     }
 
     /**
+     * A parameter this bot takes from the bot that calls it (2026-12-03, spec
+     * {@code 2026-12-03-called-bot-inputs-design.md}): run alone, it is a parameter like any other; called, it takes the
+     * caller's parameter of the same type ({@code Call.with} names one when the caller has several). Only a parameter
+     * that changes outside a run, in no group a run writes, may be marked. Everything else of a called bot is its own,
+     * as its author published it.
+     */
+    @Documented
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.METHOD)
+    @interface FromCaller {}
+
+    /**
      * Put on a plugin's own group annotation to say that only a run writes the values of a group it marks
      * (2026-11-09): the SDK's {@code @Facts}, what a bot read of the game. A host locks such a group's code whole,
      * as it locks a plugin's file, so nobody types a value the run will overwrite; the Parameters window shows the

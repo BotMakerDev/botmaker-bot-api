@@ -3,6 +3,8 @@
 
 package com.botmaker.bot.calls;
 
+import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -18,11 +20,15 @@ public final class Calls {
     /** What runs the calls: the host's, installed by the run's agent. Implemented by the host only. */
     public interface Service {
 
-        /** Runs {@code bot} as this run's call and waits for its end. */
-        CallResult run(CalledBot bot);
+        /**
+         * Runs {@code bot} as this run's call and waits for its end, {@code with} the caller's parameters a call
+         * named ({@link Call#with}), in order.
+         */
+        CallResult run(CalledBot bot, List<Method> with);
     }
 
-    private static final Service NONE = bot -> new CallResult.Failed("calls are served only in a BotMaker run");
+    private static final Service NONE = (bot, with) -> new CallResult.Failed(
+            "calls are served only in a BotMaker run");
 
     private static volatile Service service;
 

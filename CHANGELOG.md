@@ -11,9 +11,11 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
 - **`Calls.call(bot)`** (2026-12-02): runs a linked bot and goes on only when it did what it is for; a call that
   failed or was stopped fails this run, saying which bot and why. The editor's built-in *Call a Bot* block writes it.
-- **Linked parameters** (2026-11-30, spec `2026-11-30-linked-parameters-design.md`): `Link<T>` in
-  `com.botmaker.bot.calls`, written by BotMaker into the bot's `calls/Links.java`, names the called bots' parameters
-  that take one of the bot's own parameters' value. Nothing applies it at a call yet.
+- **What a called bot takes from its caller** (2026-12-03, spec `2026-12-03-called-bot-inputs-design.md`):
+  `@Param.FromCaller` on a parameter's method; called, it takes the caller's parameter of the same type.
+  `Calls.bot(bot).with(Google::work)` names which one when the caller has several of that type. `Calls.Service.run`
+  takes the call's `with` list. The unreleased `Link<T>` of 2026-11-30 is removed: nothing copies or links a called
+  bot's parameters any more.
 
 ### Changed
 
