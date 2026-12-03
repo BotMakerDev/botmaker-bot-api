@@ -5,6 +5,7 @@ package com.botmaker.bot.params;
 
 import java.lang.reflect.Method;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.ServiceLoader;
 
 /**
@@ -23,4 +24,12 @@ public interface ParamsWriter {
 
     /** Writes {@code parameter} back to its starting value, without a time. */
     void forget(Method parameter);
+
+    /**
+     * {@code value} as a Java expression with every class fully qualified, which a call carries to set the called
+     * bot's parameter to a plugin's type; empty when no plugin of this bot can write it.
+     */
+    default Optional<String> java(Object value) {
+        return Optional.empty();
+    }
 }

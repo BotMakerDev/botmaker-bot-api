@@ -12,6 +12,7 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 - `@Param.FromCaller`, `Call.with` and `Calls.Service`'s old run (2026-12-03, spec `2026-12-03-called-bot-takes-design.md`,
   never released): a call reaches a called bot's parameter by `Call.set("pkg.Group#method", value)` only; the entries
   below that name `FromCaller` describe the unreleased first design.
+- Added for the above: `ParamsWriter.java(value)`, a value as Java, so a call can set a plugin's type.
 
 ### Added
 
