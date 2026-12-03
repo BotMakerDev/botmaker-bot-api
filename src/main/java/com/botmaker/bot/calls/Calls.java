@@ -5,6 +5,7 @@ package com.botmaker.bot.calls;
 
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -22,12 +23,13 @@ public final class Calls {
 
         /**
          * Runs {@code bot} as this run's call and waits for its end, {@code with} the caller's parameters a call
-         * named ({@link Call#with}), in order.
+         * named ({@link Call#with}), in order, and the called bot's parameters the call {@code sets}
+         * ({@link Call#set}), by {@code pkg.Group#method}.
          */
-        CallResult run(CalledBot bot, List<Method> with);
+        CallResult run(CalledBot bot, List<Method> with, Map<String, Object> sets);
     }
 
-    private static final Service NONE = (bot, with) -> new CallResult.Failed(
+    private static final Service NONE = (bot, with, sets) -> new CallResult.Failed(
             "calls are served only in a BotMaker run");
 
     private static volatile Service service;
