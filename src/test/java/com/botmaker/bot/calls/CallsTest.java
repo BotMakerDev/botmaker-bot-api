@@ -45,9 +45,9 @@ class CallsTest {
                 "the block's call fails this run when the called bot did not end done");
         assertTrue(failed.why().startsWith("SignOut failed: "), failed.why());
 
-        Calls.serve((bot, with, sets) -> new CallResult.Done());
+        Calls.serve((bot, sets) -> new CallResult.Done());
         assertInstanceOf(CallResult.Done.class, Calls.bot(CalledBot.from("g:a")).run());
         Calls.call(CalledBot.from("g:SignOut"));
-        assertThrows(IllegalStateException.class, () -> Calls.serve((bot, with, sets) -> new CallResult.Stopped()));
+        assertThrows(IllegalStateException.class, () -> Calls.serve((bot, sets) -> new CallResult.Stopped()));
     }
 }

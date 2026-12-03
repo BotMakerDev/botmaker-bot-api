@@ -3,10 +3,8 @@
 
 package com.botmaker.bot.calls;
 
-import com.botmaker.bot.params.Param;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Method;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -15,48 +13,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CallTest {
 
-    @Param
-    static class Google {
-        String work() {
-            return "";
-        }
-
-        String home() {
-            return "";
-        }
-    }
-
-    @Param
-    static class Game {
-        Integer slot() {
-            return 0;
-        }
-    }
-
     private static final CalledBot BOT = CalledBot.from("g:SignIn");
 
     @Test
-    void withNamesTheCallersMethodsInOrder() {
-        List<Method> withs = Calls.bot(BOT).with(Google::work).with(Game::slot).withs();
-        assertEquals(List.of("Google.work", "Game.slot"),
-                withs.stream().map(m -> m.getDeclaringClass().getSimpleName() + "." + m.getName()).toList());
-        assertTrue(Calls.bot(BOT).withs().isEmpty());
-    }
-
-    @Test
-    void aSecondWithOfOneTypeIsRefused() {
-        Call call = Calls.bot(BOT).with(Google::work);
-        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> call.with(Google::home));
-        assertTrue(refused.getMessage().contains("Google.work") && refused.getMessage().contains("Google.home"),
-                refused.getMessage());
-    }
-
-    @Test
-    void aWithKeepsTheCallItCameFrom() {
+    void setKeepsTheValuesInOrderAndAnswersANewCall() {
         Call call = Calls.bot(BOT);
-        call.with(Google::work);
-        assertTrue(call.withs().isEmpty(), "with answers a new call");
-        assertEquals(BOT, call.with(Google::work).bot());
+        Call set = call.set("p.Google#work", "a").set("p.Game#slot", 3);
+        assertTrue(call.sets().isEmpty(), "set answers a new call");
+        assertEquals(List.of("p.Google#work", "p.Game#slot"), List.copyOf(set.sets().keySet()));
+        assertEquals(BOT, set.bot());
+    }
+
+    @Test
+    void aBadKeyANullValueOrASecondSetIsRefused() {
+        Call call = Calls.bot(BOT).set("p.Google#work", "a");
+        assertThrows(IllegalArgumentException.class, () -> call.set("Google.work", "b"));
+        assertThrows(IllegalArgumentException.class, () -> call.set("p.Google#work", "b"));
+        assertThrows(NullPointerException.class, () -> call.set("p.Game#slot", null));
     }
 }
