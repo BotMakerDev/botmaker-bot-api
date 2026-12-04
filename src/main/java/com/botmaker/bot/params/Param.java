@@ -29,10 +29,9 @@ import java.lang.annotation.Target;
  * }
  * }</pre>
  *
- * <p>Every parameter is private: the {@code params} package is never committed, versioned or published. The author's
- * starting values are the same files under the bot's {@code starting-params/} folder, which is committed; a host fits
- * {@code params} to it (a parameter the starting copy lacks is dropped, one it retyped is reset, one it adds is
- * added), so a fresh copy of a bot runs at once and a stale value never stops a build.
+ * <p>The {@code params} package is the bot's: committed and published, each body the author's default. A user's own
+ * values are kept by the host outside the bot, in a private project of this computer (2026-12-04), and never change
+ * these files.
  *
  * <p><b>The group is the category</b> (2026-11-05): the Parameters window lists a parameter under the class that
  * holds it, {@code RunChoices} above, and there is no other heading. A free-text {@code category} member was removed;

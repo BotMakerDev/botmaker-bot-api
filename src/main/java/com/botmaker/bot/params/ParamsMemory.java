@@ -22,22 +22,19 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 /**
  * This run's memory of its parameters, behind {@link Params} (2026-11-04 in the SDK's {@code RunParams}, here since
- * 2026-11-29): what the run set, held so it sees it at once, with the time each was kept, and what it forgot. A value
- * kept goes on to the {@link ParamsWriter} for the next run; whether a fact is stale asks the {@link Refresh}.
+ * 2026-11-29): what the run set, held so it sees it at once, with the time each was kept, and what it forgot. Nothing
+ * here outlives the run (2026-12-04: the next run's values are the core's); whether a fact is stale asks the
+ * {@link Refresh}.
  *
  * <p>For a bot's runtime, which names parameters by method and moves the memory to reloaded classes; a bot uses
  * {@link Params}. Reflection and the JDK only.
  */
 public final class ParamsMemory {
-
-    /** The same value set again within this long is not written again: only its time would change. */
-    private static final long REWRITE_AFTER_MS = 60_000;
 
     private static final Map<Class<?>, Method> REFERENCES = new ConcurrentHashMap<>();
     /** The parts found, by their reference's class: {@code Login::email}. */
@@ -46,14 +43,10 @@ public final class ParamsMemory {
     private static final Map<Method, Held> SET = new HashMap<>();
     /** What this run forgot: what it was compiled with no longer counts. */
     private static final Set<Method> FORGOTTEN = new HashSet<>();
-    /** Orders the writes, apart from the memory's lock: a read on another thread never waits for the disk. */
-    private static final Object WRITING = new Object();
-
     private static LongSupplier clock = System::currentTimeMillis;
-    private static boolean warnedUnwritten;
 
-    /** A value this run set, when it was last read or set, and when it was last handed to the writer. */
-    private record Held(Object value, long at, long written) {}
+    /** A value this run set, and when it was last read or set. */
+    private record Held(Object value, long at) {}
 
     /**
      * A part of a record parameter (2026-11-17): {@code Login::email} names the email of the bot's one parameter of
@@ -82,25 +75,9 @@ public final class ParamsMemory {
                     + (value == null ? "null" : "a " + value.getClass().getSimpleName()) + ".");
         }
         synchronized (ParamsMemory.class) {
-            long now = clock.getAsLong();
-            Held held = SET.get(parameter);
-            if (held != null && Objects.equals(held.value(), value) && now - held.written() < REWRITE_AFTER_MS) {
-                // Read again: the run knows it is this fresh, though the file keeps the time it was written.
-                SET.put(parameter, new Held(value, now, held.written()));
-                return;
-            }
-            SET.put(parameter, new Held(value, now, now));
+            SET.put(parameter, new Held(value, clock.getAsLong()));
             FORGOTTEN.remove(parameter);
         }
-        // Whichever write comes last writes the newest value.
-        synchronized (WRITING) {
-            Held newest = newest(parameter);
-            if (newest != null) write(writer -> writer.keep(parameter, newest.value(), Instant.ofEpochMilli(newest.at())));
-        }
-    }
-
-    private static synchronized Held newest(Method parameter) {
-        return SET.get(parameter);
     }
 
     /** What this run set for {@code parameter}, or empty. */
@@ -206,29 +183,6 @@ public final class ParamsMemory {
             SET.remove(parameter);
             FORGOTTEN.add(parameter);
         }
-        synchronized (WRITING) {
-            write(writer -> writer.forget(parameter));
-        }
-    }
-
-    private static void write(Consumer<ParamsWriter> writing) {
-        ParamsWriter writer = Found.WRITER;
-        if (writer == Found.NO_WRITER) {
-            warnUnwritten();
-            return;
-        }
-        try {
-            writing.accept(writer);
-        } catch (RuntimeException | LinkageError failed) {
-            // A writer says why itself; one that throws anyway leaves the value in memory, as it did.
-            System.err.println("[BotMaker] a parameter stays in memory for this run: " + failed);
-        }
-    }
-
-    private static synchronized void warnUnwritten() {
-        if (warnedUnwritten) return;
-        warnedUnwritten = true;
-        System.err.println("[BotMaker] nothing writes this bot's params/ here: what the run keeps stays in memory.");
     }
 
     private static void requireDuringRun(Method parameter, String doing) {
@@ -381,7 +335,6 @@ public final class ParamsMemory {
         FORGOTTEN.clear();
         REFERENCES.clear();
         PARTS.clear();
-        warnedUnwritten = false;
     }
 
     /** Times this run by {@code now}, for a test. */
@@ -394,7 +347,7 @@ public final class ParamsMemory {
      * method references resolve afresh, and what this run set or forgot moves to the same parameter of the new
      * classes, by class and method name. A parameter the new classes no longer have is dropped. A value of a type the
      * bot declares is an instance of the old classes: an enum constant moves by its name, any other such value is
-     * dropped, and the new classes read it from what was written. Called while nothing of the old classes runs.
+     * dropped, and the new classes read their compiled value. Called while nothing of the old classes runs.
      */
     public static synchronized void newGeneration(ClassLoader loader) {
         REFERENCES.clear();
@@ -421,7 +374,7 @@ public final class ParamsMemory {
         try {
             Class<?> type = Class.forName(constant.getDeclaringClass().getName(), false, loader);
             if (!type.isEnum()) return Optional.empty();
-            return Optional.of(new Held(Enum.valueOf((Class) type, constant.name()), held.at(), held.written()));
+            return Optional.of(new Held(Enum.valueOf((Class) type, constant.name()), held.at()));
         } catch (ReflectiveOperationException | LinkageError | IllegalArgumentException gone) {
             return Optional.empty();
         }
@@ -439,16 +392,6 @@ public final class ParamsMemory {
 
     /** The runtime's doors, looked up once, on the first use. */
     private static final class Found {
-
-        static final ParamsWriter NO_WRITER = new ParamsWriter() {
-            @Override
-            public void keep(Method parameter, Object value, Instant at) {}
-
-            @Override
-            public void forget(Method parameter) {}
-        };
-
-        static final ParamsWriter WRITER = Doors.find(ParamsWriter.class, NO_WRITER);
 
         static final Refresh REFRESH = Doors.find(Refresh.class, new Refresh() {
             @Override

@@ -29,9 +29,9 @@ import java.lang.annotation.Target;
  * itself, its type, its body and every call of it, stays as a single run wrote it, so a bot run once reads its own
  * values and never sees a pool.
  *
- * <p>Like a parameter group, the class is private to this computer ({@code params/}) and mirrored with the author's
- * starting pools under {@code starting-params/}. The host reads it as values, through its grammar, and deals each run a
- * row of elements; the run's agent makes the filled methods return that run's elements.
+ * <p>Like a parameter group, the class lives in the bot's {@code params/} package. The host reads it as values, through
+ * its grammar, and deals each run a row of elements; the run's agent makes the filled methods return that run's
+ * elements.
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)

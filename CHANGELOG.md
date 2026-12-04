@@ -13,8 +13,13 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
   `owner#ID`, read by `ParamKey.of(Method)` off the method's one mark. A bot's mark is its own annotation meta-annotated
   `@Param.Marker` (owner: the `botmaker.bot` system property); a plugin's is its `@ManagedMarker` (owner: the plugin
   pom in the marker's jar).
+- `ValueSpeller` (2026-12-04): spells a call's value as Java, found by `ServiceLoader` (plugin-host's `RunSpeller`).
 
 ### Removed
+
+- `ParamsWriter` (2026-12-04): a value set during a run lasts the run and is written into no file (`ParamsMemory` is
+  memory only; its write-behind, `REWRITE_AFTER_MS` and the unwritten warning are gone). Spelling a call's value moved
+  to `ValueSpeller`.
 
 - `RunValues`, `ParamsMemory.install` and `ParamsMemory.remembered` (2026-12-04, never released): a run's values are
   compiled into it, so nothing serves a parameter by `class#method`.

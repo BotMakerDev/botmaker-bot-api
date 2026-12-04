@@ -6,19 +6,17 @@ package com.botmaker.bot.params;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/** The run's memory of its parameters, with no SDK: the writer and the refresh are doors (2026-11-29). */
+/** The run's memory of its parameters, with no SDK: the refresh is a door (2026-11-29). */
 class ParamsTest {
 
     @BeforeEach
     void aNewRun() {
         ParamsMemory.startOver();
-        HeardWriter.HEARD.clear();
     }
 
     @Test
@@ -32,12 +30,10 @@ class ParamsTest {
     }
 
     @Test
-    void aKeptValueReachesTheWriter() {
-        Params.set(Progress::level, 5);
+    void aForgottenValueIsTheCompiledOne() {
         Params.set(Progress::level, 5);
         Params.forget(Progress::level);
 
-        assertEquals(List.of("keep level 5", "forget level"), HeardWriter.HEARD, "the same value again is not rewritten");
         assertEquals(1, Params.get(Progress::level), "forgotten: the compiled value again");
     }
 
@@ -60,7 +56,7 @@ class ParamsTest {
         Params.Of<Progress, Object> loose = (Params.Of) (Params.Of<Progress, Integer>) Progress::level;
 
         assertThrows(IllegalArgumentException.class, () -> Params.set(loose, "System.exit(0)"));
-        assertEquals(List.of(), HeardWriter.HEARD);
+        assertEquals(1, Params.get(Progress::level));
     }
 
     @Test

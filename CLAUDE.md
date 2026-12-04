@@ -22,14 +22,15 @@ the same classes.
 - Each capability is answered by a `Service` the run's agent installs before the bot's `main` (`Calls.serve`,
   `Claims.serve`); with none (a test, a plain `java`), each answers what a run alone would.
 - `Params` keeps the run's memory itself (`ParamsMemory`: values set, kept time, staleness, parts, a reloaded
-  generation; 2026-11-29). Its two doors are found by `ServiceLoader`, so a test of the SDK reads and writes parameters
-  with no agent: `ParamsWriter` writes a kept value into `params/` (the SDK's `RunParams`; none: memory only, one
-  warning), `Refresh` knows the game's facts (the SDK's `SdkRefresh`; none: no group is facts, `refresh` is `known`).
+  generation; 2026-11-29), memory only since 2026-12-04: a value set lasts the run, and keeping one for the next run is
+  the host's (plan `2026-12-04-params-variants.md`). Two doors are found by `ServiceLoader`: `ValueSpeller` spells a
+  call's value as Java (plugin-host's `RunSpeller`), `Refresh` knows the game's facts (the SDK's `SdkRefresh`; none: no
+  group is facts, `refresh` is `known`).
 
 ## Rules
 
 - No dependency, ever: not JDT, not Jackson, not another BotMaker module. A job that needs one is the host's,
-  answered through a `Service` (the spec's split of the SDK's `RunParams`, §5.1).
+  answered through a `Service` or a `ServiceLoader` door (`ValueSpeller`).
 - No public constructor on a value: a factory (`CalledBot.from`) or the host builds it.
 - Every public member says in its javadoc what it is *for*.
 - A `Service` is implemented by the host only, so a member added later is abstract.

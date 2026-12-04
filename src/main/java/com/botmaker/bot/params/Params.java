@@ -20,8 +20,7 @@ import java.util.function.Function;
  * the method directly reads the value this run was compiled with, so a run reads what it may have set through
  * {@link #get} or {@link #known}. A condition on a parameter is its plugin's: the SDK's {@code Need.when}.
  *
- * <p>The run's memory is {@link ParamsMemory}; what it keeps is written by the runtime's {@link ParamsWriter}, and a
- * game fact is read again by its {@link Refresh}. Without them (a plain {@code java}), a value set is held in memory.
+ * <p>The run's memory is {@link ParamsMemory}, and a game fact is read again by the runtime's {@link Refresh}.
  */
 public final class Params {
 
@@ -32,9 +31,8 @@ public final class Params {
     public interface Of<G, T> extends Function<G, T>, Serializable {}
 
     /**
-     * Makes {@code value} the parameter's value: this run sees it at once, and it is written into the bot's
-     * {@code params/} folder for the next run, with the time. A value that cannot be written (no source beside the
-     * run, a type the plugins cannot spell) stays in memory for this run, with one warning.
+     * Makes {@code value} the parameter's value: this run sees it at once, with the time. It lasts this run; keeping it
+     * for the next is the host's (2026-12-04).
      *
      * @throws IllegalArgumentException for a parameter that changes outside a run, or a lambda
      */
