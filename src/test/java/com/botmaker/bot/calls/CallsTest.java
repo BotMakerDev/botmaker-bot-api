@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.botmaker.bot.Coordinate;
 import org.junit.jupiter.api.Test;
 
 class CallsTest {
@@ -26,7 +27,7 @@ class CallsTest {
         assertEquals(CalledBot.from("g:a"), CalledBot.from("g:a"));
         assertEquals(CalledBot.from("g:a").hashCode(), CalledBot.from("g:a").hashCode());
         assertNotEquals(CalledBot.from("g:a"), CalledBot.from("g:b"));
-        assertEquals("g:a", CalledBot.from("g:a").coordinate());
+        assertEquals(Coordinate.of("g", "a"), CalledBot.from("g:a").coordinate());
     }
 
     @Test

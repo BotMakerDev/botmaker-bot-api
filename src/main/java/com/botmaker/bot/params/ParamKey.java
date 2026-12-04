@@ -3,6 +3,8 @@
 
 package com.botmaker.bot.params;
 
+import com.botmaker.bot.Coordinate;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.annotation.Annotation;
@@ -15,6 +17,7 @@ import java.security.CodeSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
@@ -25,12 +28,12 @@ import java.util.zip.ZipFile;
  * A parameter's identity (2026-12-04, spec {@code 2026-12-04-params-variants-design.md}): who declares it and the
  * constant its mark names, {@code (com.farm:Farm, DELAY)} or {@code (com.github.BotMakerDev:botmaker-sdk, CONFIDENCE)}.
  * Neither a class nor a method name is part of it, so a rename or a move keeps it, and nothing that keeps a value by it
- * knows whether the owner is a bot or a plugin. {@link #text()} is for files and the wire only.
+ * knows whether the owner is a bot or a plugin.
  *
- * @param owner the declaring bot's or plugin's {@code groupId:artifactId}
+ * @param owner the declaring bot or plugin
  * @param id    the mark's constant, {@code DELAY}
  */
-public record ParamKey(String owner, String id) {
+public record ParamKey(Coordinate owner, String id) {
 
     /** The system property a host sets on a bot's run: the bot's own {@code groupId:artifactId}. */
     public static final String BOT_PROPERTY = "botmaker.bot";
@@ -38,12 +41,11 @@ public record ParamKey(String owner, String id) {
     /** The contract's meta-annotation of a plugin's marker, named because this module depends on nothing. */
     private static final String PLUGIN_MARKER = "com.botmaker.plugin.api.managed.ManagedMarker";
 
-    private static final Map<Class<?>, Optional<String>> PLUGIN_OWNERS = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Optional<Coordinate>> PLUGIN_OWNERS = new ConcurrentHashMap<>();
 
     public ParamKey {
-        if (owner == null || owner.isBlank() || id == null || id.isBlank()) {
-            throw new IllegalArgumentException("A parameter key needs an owner and an id: " + owner + "#" + id);
-        }
+        Objects.requireNonNull(owner, "owner");
+        if (id == null || id.isBlank()) throw new IllegalArgumentException("A parameter key needs an id: " + owner);
     }
 
     /**
@@ -59,28 +61,27 @@ public record ParamKey(String owner, String id) {
         if (marks.size() != 1) return Optional.empty();
         Annotation mark = marks.getFirst();
         Optional<String> id = constant(mark);
-        Optional<String> owner = mark.annotationType().isAnnotationPresent(Param.Marker.class)
-                ? Optional.ofNullable(System.getProperty(BOT_PROPERTY)).filter(text -> !text.isBlank())
+        Optional<Coordinate> owner = mark.annotationType().isAnnotationPresent(Param.Marker.class)
+                ? botOwner()
                 : pluginOwner(mark.annotationType());
         return owner.flatMap(who -> id.map(constant -> new ParamKey(who, constant)));
     }
 
-    /** {@code owner#id}, how a file or the wire carries the key: {@code com.farm:Farm#DELAY}. */
-    public String text() {
+    /** {@code com.farm:Farm#DELAY}, as a refusal names the key. */
+    @Override
+    public String toString() {
         return owner + "#" + id;
     }
 
-    /**
-     * The key {@code text} spells.
-     *
-     * @throws IllegalArgumentException when it is not {@code owner#id}
-     */
-    public static ParamKey parse(String text) {
-        int hash = text.lastIndexOf('#');
-        if (hash <= 0 || hash == text.length() - 1) {
-            throw new IllegalArgumentException("Not a parameter key: " + text);
+    /** The running bot's coordinate, as the host set {@link #BOT_PROPERTY}; empty when unset or not one. */
+    private static Optional<Coordinate> botOwner() {
+        String text = System.getProperty(BOT_PROPERTY);
+        if (text == null || text.isBlank()) return Optional.empty();
+        try {
+            return Optional.of(Coordinate.parse(text));
+        } catch (IllegalArgumentException garbled) {
+            return Optional.empty();
         }
-        return new ParamKey(text.substring(0, hash), text.substring(hash + 1));
     }
 
     private static boolean isMarker(Class<? extends Annotation> type) {
@@ -105,11 +106,11 @@ public record ParamKey(String owner, String id) {
      * The coordinate of the plugin whose jar holds {@code marker}: the one {@code META-INF/maven/<g>/<a>/pom.xml} that
      * declares {@code <botmaker.plugin>}, else the jar's only pom.
      */
-    private static Optional<String> pluginOwner(Class<?> marker) {
+    private static Optional<Coordinate> pluginOwner(Class<?> marker) {
         return PLUGIN_OWNERS.computeIfAbsent(marker, ParamKey::readPluginOwner);
     }
 
-    private static Optional<String> readPluginOwner(Class<?> marker) {
+    private static Optional<Coordinate> readPluginOwner(Class<?> marker) {
         CodeSource source = marker.getProtectionDomain() == null ? null : marker.getProtectionDomain().getCodeSource();
         if (source == null || source.getLocation() == null) return Optional.empty();
         try {
@@ -135,8 +136,8 @@ public record ParamKey(String owner, String id) {
             return Optional.of(new Pom(parts[2], parts[3], text));
         }
 
-        String coordinate() {
-            return group + ":" + artifact;
+        Coordinate coordinate() {
+            return Coordinate.of(group, artifact);
         }
 
         boolean declaresPlugin() {

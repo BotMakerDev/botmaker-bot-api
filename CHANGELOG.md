@@ -9,6 +9,9 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
 ### Added
 
+- `Coordinate` (2026-12-04, phase 5b): a bot's or plugin's `groupId:artifactId`, checked in one place. `ParamKey`'s
+  owner and `CalledBot` hold one, and `Call.set` takes a `ParamKey`: a caller names a called bot's parameter by its
+  id, as `Bots.java` writes it.
 - Every parameter has an id (2026-12-04, spec `2026-12-04-params-variants-design.md`): `ParamKey(owner, id)`, text
   `owner#ID`, read by `ParamKey.of(Method)` off the method's one mark. A bot's mark is its own annotation meta-annotated
   `@Param.Marker` (owner: the `botmaker.bot` system property); a plugin's is its `@ManagedMarker` (owner: the plugin

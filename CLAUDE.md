@@ -13,9 +13,11 @@ the same classes.
 
 - `calls`: `Calls.bot(CalledBot).run()` calls a bot the pom links and waits for its `CallResult`; `Ending.fail(why)`
   is how a called bot ends failed; `CalledBot` is a linked bot's coordinate, written by the host into the bot's
-  `calls/Bots.java`, never by hand; `Call.set("pkg.Group#method", value)` is the only way a caller reaches a called bot's
-  parameter, which the host's generated builder in `Bots.java` wraps as a setter (2026-12-03, spec
-  `2026-12-03-called-bot-takes-design.md`; `@Param.FromCaller` and `Call.with` removed).
+  `calls/Bots.java`, never by hand; `Call.set(ParamKey, value)` is the only way a caller reaches a called bot's
+  parameter, which the host's generated builder in `Bots.java` wraps as a setter, each key written from the called
+  bot's marks (2026-12-03, spec `2026-12-03-called-bot-takes-design.md`; `@Param.FromCaller` and `Call.with` removed;
+  by key since 2026-12-04, plan `2026-12-04-params-variants.md` phase 5b). `Coordinate` is a bot's or plugin's
+  `groupId:artifactId`, checked to be a folder name at construction.
 - `params`: `@Param` groups and `Params` (set, get, known, forget, refresh a parameter by its method reference);
   `pools`: `@Pools`, `Pool`, `Claims`; `secrets`: `Secret`, a secret's name, never its value (moved in 2026-11-29).
   A condition on a parameter names the SDK's `Condition`, so it is the SDK's `Need.when`.

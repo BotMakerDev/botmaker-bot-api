@@ -3,6 +3,7 @@
 
 package com.botmaker.bot.params;
 
+import com.botmaker.bot.Coordinate;
 import com.botmaker.plugin.api.managed.ManagedMarker;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -55,13 +56,13 @@ class ParamKeyTest {
     @Test
     void botMarkIsOwnedByTheRunningBot() throws NoSuchMethodException {
         System.setProperty(ParamKey.BOT_PROPERTY, "com.farm:Farm");
-        assertEquals(Optional.of(new ParamKey("com.farm:Farm", "DELAY")),
+        assertEquals(Optional.of(new ParamKey(Coordinate.of("com.farm", "Farm"), "DELAY")),
                 ParamKey.of(Farm.class.getMethod("delay")));
     }
 
     @Test
     void pluginMarkIsOwnedByThePluginItsJarDeclares() throws NoSuchMethodException {
-        assertEquals(Optional.of(new ParamKey("com.example:a-plugin", "CONFIDENCE")),
+        assertEquals(Optional.of(new ParamKey(Coordinate.of("com.example", "a-plugin"), "CONFIDENCE")),
                 ParamKey.of(Farm.class.getMethod("confidence")));
     }
 
@@ -78,10 +79,10 @@ class ParamKeyTest {
     }
 
     @Test
-    void textRoundTrips() {
-        ParamKey key = new ParamKey("com.github.BotMakerDev:botmaker-sdk", "CONFIDENCE");
-        assertEquals("com.github.BotMakerDev:botmaker-sdk#CONFIDENCE", key.text());
-        assertEquals(key, ParamKey.parse(key.text()));
-        assertThrows(IllegalArgumentException.class, () -> ParamKey.parse("nohash"));
+    void aBlankIdOrNoOwnerIsRefused() {
+        Coordinate sdk = Coordinate.of("com.github.BotMakerDev", "botmaker-sdk");
+        assertEquals("com.github.BotMakerDev:botmaker-sdk#CONFIDENCE", new ParamKey(sdk, "CONFIDENCE").toString());
+        assertThrows(IllegalArgumentException.class, () -> new ParamKey(sdk, " "));
+        assertThrows(NullPointerException.class, () -> new ParamKey(null, "CONFIDENCE"));
     }
 }

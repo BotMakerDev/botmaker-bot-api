@@ -3,6 +3,8 @@
 
 package com.botmaker.bot.calls;
 
+import com.botmaker.bot.params.ParamKey;
+
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -16,40 +18,37 @@ import java.util.Objects;
 public final class Call {
 
     private final CalledBot bot;
-    private final Map<String, Object> sets;
+    private final Map<ParamKey, Object> sets;
 
     Call(CalledBot bot) {
         this(bot, Map.of());
     }
 
-    private Call(CalledBot bot, Map<String, Object> sets) {
+    private Call(CalledBot bot, Map<ParamKey, Object> sets) {
         this.bot = bot;
         this.sets = sets;
     }
 
     /**
-     * This call with the called bot's parameter {@code key} ({@code pkg.Group#method}) set to {@code value} for this
-     * run of it. A new call; this one is unchanged. The host checks the key and the value's type when it runs the
-     * call: a parameter the bot has not, a type it does not take or a value that cannot be written ends the call
-     * {@link CallResult.Failed}, never a silent fallback to the bot's starting value.
+     * This call with the called bot's parameter {@code parameter}, named by its {@link ParamKey identity}, set to
+     * {@code value} for this run of it. A new call; this one is unchanged. The caller has no class of the called bot,
+     * so the host's {@code Bots.java} writes each key from the called bot's marks. The host checks the parameter and
+     * the value's type when it runs the call: a parameter the bot has not, a type it does not take or a value that
+     * cannot be written ends the call {@link CallResult.Failed}, never a silent fallback to the bot's starting value.
      *
-     * @throws IllegalArgumentException for a key that is not {@code pkg.Group#method}, a null value, or a key already set
+     * @throws IllegalArgumentException for a parameter already set
      */
-    public Call set(String key, Object value) {
-        Objects.requireNonNull(key, "key");
+    public Call set(ParamKey parameter, Object value) {
+        Objects.requireNonNull(parameter, "parameter");
         Objects.requireNonNull(value, "value");
-        int hash = key.indexOf('#');
-        if (hash <= 0 || hash == key.length() - 1) {
-            throw new IllegalArgumentException("A parameter's key is pkg.Group#method, not " + key);
-        }
-        if (sets.containsKey(key)) throw new IllegalArgumentException(key + " is already set in this call");
-        Map<String, Object> all = new LinkedHashMap<>(sets);
-        all.put(key, value);
+        if (sets.containsKey(parameter)) throw new IllegalArgumentException(parameter + " is already set in this call");
+        Map<ParamKey, Object> all = new LinkedHashMap<>(sets);
+        all.put(parameter, value);
         return new Call(bot, Collections.unmodifiableMap(all));
     }
 
-    /** The values {@link #set} gave, by parameter key, in order. */
-    public Map<String, Object> sets() {
+    /** The values {@link #set} gave, by parameter, in order. */
+    public Map<ParamKey, Object> sets() {
         return sets;
     }
 

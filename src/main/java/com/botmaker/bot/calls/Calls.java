@@ -3,6 +3,8 @@
 
 package com.botmaker.bot.calls;
 
+import com.botmaker.bot.params.ParamKey;
+
 import java.util.Map;
 import java.util.Objects;
 
@@ -21,9 +23,9 @@ public final class Calls {
 
         /**
          * Runs {@code bot} as this run's call and waits for its end, the called bot's parameters the call
-         * {@code sets} ({@link Call#set}), by {@code pkg.Group#method}.
+         * {@code sets} ({@link Call#set}).
          */
-        CallResult run(CalledBot bot, Map<String, Object> sets);
+        CallResult run(CalledBot bot, Map<ParamKey, Object> sets);
     }
 
     private static final Service NONE = (bot, sets) -> new CallResult.Failed(
