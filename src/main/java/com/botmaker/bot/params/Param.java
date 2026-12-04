@@ -137,6 +137,28 @@ public @interface Param {
     }
 
     /**
+     * Put on a bot's own marker annotation (2026-12-04): the annotation whose one constant names each of the bot's
+     * parameters, as a plugin's marker names its own. Studio writes it when the bot is created, one per bot, and adds a
+     * constant and the mark with each new parameter. A parameter's identity is the bot's coordinate and that
+     * constant ({@link ParamKey}), never the class or the method, so a rename keeps it.
+     *
+     * <pre>{@code
+     * @Param.Marker
+     * public @interface FarmParam { Id value(); enum Id { DELAY, RETRIES } }
+     *
+     * @FarmParam(FarmParam.Id.DELAY)
+     * public int delay() { return 500; }
+     * }</pre>
+     *
+     * <p>Not the contract's {@code ManagedMarker}: that one brings a plugin's repair rules, which never touch the
+     * author's own parameters.
+     */
+    @Documented
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.ANNOTATION_TYPE)
+    @interface Marker {}
+
+    /**
      * Put on a plugin's own group annotation to say that only a run writes the values of a group it marks
      * (2026-11-09): the SDK's {@code @Facts}, what a bot read of the game. A host locks such a group's code whole,
      * as it locks a plugin's file, so nobody types a value the run will overwrite; the Parameters window shows the

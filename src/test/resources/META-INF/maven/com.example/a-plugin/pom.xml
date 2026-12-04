@@ -1,0 +1,7 @@
+<project>
+    <groupId>com.example</groupId>
+    <artifactId>a-plugin</artifactId>
+    <properties>
+        <botmaker.plugin>com.example.APlugin</botmaker.plugin>
+    </properties>
+</project>

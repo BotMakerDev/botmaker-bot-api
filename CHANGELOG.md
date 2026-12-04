@@ -9,12 +9,15 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
 ### Added
 
-- `ParamsMemory.install(ParamsWriter)`, a keeper that takes what the run keeps before any `ServiceLoader` writer, and
-  `ParamsMemory.remembered(ParamKey, long)`, the time an earlier run kept a served value, which `keptAt` answers
-  (2026-12-04, spec `2026-12-04-per-run-values-design.md`).
+- Every parameter has an id (2026-12-04, spec `2026-12-04-params-variants-design.md`): `ParamKey(owner, id)`, text
+  `owner#ID`, read by `ParamKey.of(Method)` off the method's one mark. A bot's mark is its own annotation meta-annotated
+  `@Param.Marker` (owner: the `botmaker.bot` system property); a plugin's is its `@ManagedMarker` (owner: the plugin
+  pom in the marker's jar).
 
 ### Removed
 
+- `RunValues`, `ParamsMemory.install` and `ParamsMemory.remembered` (2026-12-04, never released): a run's values are
+  compiled into it, so nothing serves a parameter by `class#method`.
 - `@Param.FromCaller`, `Call.with` and `Calls.Service`'s old run (2026-12-03, spec `2026-12-03-called-bot-takes-design.md`,
   never released): a call reaches a called bot's parameter by `Call.set("pkg.Group#method", value)` only; the entries
   below that name `FromCaller` describe the unreleased first design.
