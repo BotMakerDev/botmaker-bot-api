@@ -28,8 +28,8 @@ import java.util.function.LongSupplier;
 /**
  * This run's memory of its parameters, behind {@link Params} (2026-11-04 in the SDK's {@code RunParams}, here since
  * 2026-11-29): what the run set, held so it sees it at once, with the time each was kept, and what it forgot. Nothing
- * here outlives the run (2026-12-04: the next run's values are the core's); whether a fact is stale asks the
- * {@link Refresh}.
+ * here outlives the run (2026-12-04: the next run's values are the core's, told each change through {@link Kept});
+ * whether a fact is stale asks the {@link Refresh}.
  *
  * <p>For a bot's runtime, which names parameters by method and moves the memory to reloaded classes; a bot uses
  * {@link Params}. Reflection and the JDK only.
@@ -74,9 +74,12 @@ public final class ParamsMemory {
             throw new IllegalArgumentException(name(parameter) + " holds a " + type.getSimpleName() + ", not "
                     + (value == null ? "null" : "a " + value.getClass().getSimpleName()) + ".");
         }
+        boolean fact = Found.REFRESH.isFacts(parameter.getDeclaringClass());
         synchronized (ParamsMemory.class) {
             SET.put(parameter, new Held(value, clock.getAsLong()));
             FORGOTTEN.remove(parameter);
+            // Told under the lock: two threads' changes reach the host in the order this memory took them.
+            if (!fact) kept.set(parameter, value);
         }
     }
 
@@ -179,10 +182,42 @@ public final class ParamsMemory {
     public static void forget(Serializable reference) {
         Method parameter = parameterOf(reference);
         requireDuringRun(parameter, "forget");
+        boolean fact = Found.REFRESH.isFacts(parameter.getDeclaringClass());
         synchronized (ParamsMemory.class) {
             SET.remove(parameter);
             FORGOTTEN.add(parameter);
+            if (!fact) kept.forgot(parameter);
         }
+    }
+
+    /**
+     * What keeps a run's change of a parameter for the next runs: the host's, installed by the run's agent before the
+     * bot's {@code main} ({@link #keepWith}). A fact is not told here: it lasts the run.
+     */
+    public interface Kept {
+
+        /** {@code parameter} was set to {@code value} during the run. */
+        void set(Method parameter, Object value);
+
+        /** {@code parameter} was set back to its starting value during the run. */
+        void forgot(Method parameter);
+    }
+
+    private static volatile Kept kept = new Kept() {
+        @Override
+        public void set(Method parameter, Object value) {
+            // No host: a value set lasts the run.
+        }
+
+        @Override
+        public void forgot(Method parameter) {
+            // No host: nothing to forget beyond the run.
+        }
+    };
+
+    /** Installs the host's {@link Kept}, which hears each later set and forget of a parameter that is not a fact. */
+    public static void keepWith(Kept to) {
+        kept = Objects.requireNonNull(to, "kept");
     }
 
     private static void requireDuringRun(Method parameter, String doing) {

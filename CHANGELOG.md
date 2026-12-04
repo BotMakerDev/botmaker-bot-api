@@ -14,6 +14,8 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
   `@Param.Marker` (owner: the `botmaker.bot` system property); a plugin's is its `@ManagedMarker` (owner: the plugin
   pom in the marker's jar).
 - `ValueSpeller` (2026-12-04): spells a call's value as Java, found by `ServiceLoader` (plugin-host's `RunSpeller`).
+- `ParamsMemory.Kept` and `keepWith` (2026-12-04, plan `2026-12-04-params-variants.md` phase 3): the host hears each
+  set and forget of a parameter that is not a fact, and keeps it for the next runs.
 
 ### Removed
 
