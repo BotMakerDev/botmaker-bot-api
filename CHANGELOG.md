@@ -9,6 +9,10 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
 ### Added
 
+- `keys.Key` and `Key.Identity` (2026-12-05, plan `2026-12-04-params-variants.md` phase 5d): a type the bot's author
+  makes, such as a record `Shapes.Server`, whose value is one of the run's keys. A run's value of a key is its
+  parameter of that type; a plugin's session lock names a key by its type, and the host fills it from the run, kept
+  only as a hash of the value as written. A library-bot's key type is shared by every bot that links it.
 - `Coordinate` (2026-12-04, phase 5b): a bot's or plugin's `groupId:artifactId`, checked in one place. `ParamKey`'s
   owner and `CalledBot` hold one, and `Call.set` takes a `ParamKey`: a caller names a called bot's parameter by its
   id, as `Bots.java` writes it.
