@@ -26,7 +26,8 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 - `ParamsWriter` (2026-12-04): a value set during a run lasts the run and is written into no file (`ParamsMemory` is
   memory only; its write-behind, `REWRITE_AFTER_MS` and the unwritten warning are gone). Spelling a call's value moved
   to `ValueSpeller`.
-
+- `ParamsMemory.setValues()` and `forgotten()` (2026-12-04, phase 5): a call no longer hands the caller's values on;
+  the called bot's values are the top bot's, compiled before the run.
 - `RunValues`, `ParamsMemory.install` and `ParamsMemory.remembered` (2026-12-04, never released): a run's values are
   compiled into it, so nothing serves a parameter by `class#method`.
 - `@Param.FromCaller`, `Call.with` and `Calls.Service`'s old run (2026-12-03, spec `2026-12-03-called-bot-takes-design.md`,
