@@ -51,6 +51,9 @@ public final class ParamsMemory {
 
     private static LongSupplier clock = System::currentTimeMillis;
     private static boolean warnedUnwritten;
+    private static volatile ParamsWriter installed;
+    /** When an earlier run of this row kept a value the host serves, by parameter: what {@link #keptAt} falls back to. */
+    private static final Map<ParamKey, Long> REMEMBERED = new ConcurrentHashMap<>();
 
     /** A value this run set, when it was last read or set, and when it was last handed to the writer. */
     private record Held(Object value, long at, long written) {}
@@ -171,6 +174,8 @@ public final class ParamsMemory {
     public static synchronized OptionalLong keptAt(Method parameter) {
         Held held = SET.get(parameter);
         if (held != null) return OptionalLong.of(held.at());
+        Long remembered = REMEMBERED.get(ParamKey.of(parameter));
+        if (remembered != null && !FORGOTTEN.contains(parameter)) return OptionalLong.of(remembered);
         Param.Kept kept = parameter.getAnnotation(Param.Kept.class);
         if (kept == null || FORGOTTEN.contains(parameter)) return OptionalLong.empty();
         try {
@@ -211,8 +216,17 @@ public final class ParamsMemory {
         }
     }
 
+    /**
+     * The runtime's own keeper, which takes what the run keeps before any {@link ParamsWriter} found by
+     * {@link java.util.ServiceLoader}: the host's agent installs one that hands each kept value to the core, which
+     * remembers it for the run's next time (2026-12-04, spec {@code 2026-12-04-per-run-values-design.md}).
+     */
+    public static void install(ParamsWriter keeper) {
+        installed = keeper;
+    }
+
     private static void write(Consumer<ParamsWriter> writing) {
-        ParamsWriter writer = Found.WRITER;
+        ParamsWriter writer = installed != null ? installed : Found.WRITER;
         if (writer == Found.NO_WRITER) {
             warnUnwritten();
             return;
@@ -381,7 +395,16 @@ public final class ParamsMemory {
         FORGOTTEN.clear();
         REFERENCES.clear();
         PARTS.clear();
+        REMEMBERED.clear();
         warnedUnwritten = false;
+    }
+
+    /**
+     * Tells the memory that an earlier run kept {@code key}'s served value at {@code atMillis}, so {@link #known} and
+     * the staleness of a fact hold across runs. The host's agent calls it for each value it serves.
+     */
+    public static void remembered(ParamKey key, long atMillis) {
+        if (atMillis > 0) REMEMBERED.put(key, atMillis);
     }
 
     /** Times this run by {@code now}, for a test. */

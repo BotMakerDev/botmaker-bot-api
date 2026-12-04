@@ -7,6 +7,12 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
 ## [Unreleased]
 
+### Added
+
+- `ParamsMemory.install(ParamsWriter)`, a keeper that takes what the run keeps before any `ServiceLoader` writer, and
+  `ParamsMemory.remembered(ParamKey, long)`, the time an earlier run kept a served value, which `keptAt` answers
+  (2026-12-04, spec `2026-12-04-per-run-values-design.md`).
+
 ### Removed
 
 - `@Param.FromCaller`, `Call.with` and `Calls.Service`'s old run (2026-12-03, spec `2026-12-03-called-bot-takes-design.md`,
