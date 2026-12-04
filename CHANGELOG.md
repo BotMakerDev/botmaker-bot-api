@@ -15,7 +15,11 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
   pom in the marker's jar).
 - `ValueSpeller` (2026-12-04): spells a call's value as Java, found by `ServiceLoader` (plugin-host's `RunSpeller`).
 - `ParamsMemory.Kept` and `keepWith` (2026-12-04, plan `2026-12-04-params-variants.md` phase 3): the host hears each
-  set and forget of a parameter that is not a fact, and keeps it for the next runs.
+  set and forget of a parameter, and keeps it for the next runs. Since phase 4 a fact is told too, and `Kept.set`
+  carries the time it was made (`atMillis`), the fact's read time.
+- `@Param.KeyedBy` (2026-12-04, phase 4): the types of the parameters a fact group's values are filed by, so a fact
+  read with one account is not seen by a run with another; on a plugin's group annotation it is that annotation's
+  default, and a group's own wins.
 
 ### Removed
 

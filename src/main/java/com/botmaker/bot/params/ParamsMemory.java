@@ -74,12 +74,12 @@ public final class ParamsMemory {
             throw new IllegalArgumentException(name(parameter) + " holds a " + type.getSimpleName() + ", not "
                     + (value == null ? "null" : "a " + value.getClass().getSimpleName()) + ".");
         }
-        boolean fact = Found.REFRESH.isFacts(parameter.getDeclaringClass());
         synchronized (ParamsMemory.class) {
-            SET.put(parameter, new Held(value, clock.getAsLong()));
+            long at = clock.getAsLong();
+            SET.put(parameter, new Held(value, at));
             FORGOTTEN.remove(parameter);
             // Told under the lock: two threads' changes reach the host in the order this memory took them.
-            if (!fact) kept.set(parameter, value);
+            kept.set(parameter, value, at);
         }
     }
 
@@ -182,30 +182,30 @@ public final class ParamsMemory {
     public static void forget(Serializable reference) {
         Method parameter = parameterOf(reference);
         requireDuringRun(parameter, "forget");
-        boolean fact = Found.REFRESH.isFacts(parameter.getDeclaringClass());
         synchronized (ParamsMemory.class) {
             SET.remove(parameter);
             FORGOTTEN.add(parameter);
-            if (!fact) kept.forgot(parameter);
+            kept.forgot(parameter);
         }
     }
 
     /**
      * What keeps a run's change of a parameter for the next runs: the host's, installed by the run's agent before the
-     * bot's {@code main} ({@link #keepWith}). A fact is not told here: it lasts the run.
+     * bot's {@code main} ({@link #keepWith}). A fact is told too: the host files it by what its group is keyed by
+     * ({@link Param.KeyedBy}), with the time it was read.
      */
     public interface Kept {
 
-        /** {@code parameter} was set to {@code value} during the run. */
-        void set(Method parameter, Object value);
+        /** {@code parameter} was set to {@code value} during the run, at {@code atMillis} (epoch milliseconds). */
+        void set(Method parameter, Object value, long atMillis);
 
-        /** {@code parameter} was set back to its starting value during the run. */
+        /** {@code parameter} was set back to its starting value during the run: a fact, unknown again. */
         void forgot(Method parameter);
     }
 
     private static volatile Kept kept = new Kept() {
         @Override
-        public void set(Method parameter, Object value) {
+        public void set(Method parameter, Object value, long atMillis) {
             // No host: a value set lasts the run.
         }
 
@@ -215,7 +215,7 @@ public final class ParamsMemory {
         }
     };
 
-    /** Installs the host's {@link Kept}, which hears each later set and forget of a parameter that is not a fact. */
+    /** Installs the host's {@link Kept}, which hears each later set and forget of a parameter, a fact's too. */
     public static void keepWith(Kept to) {
         kept = Objects.requireNonNull(to, "kept");
     }

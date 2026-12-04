@@ -121,10 +121,9 @@ public @interface Param {
     }
 
     /**
-     * When a run last wrote this during-a-run parameter's value (2026-11-04): only a run writes it, on the method in
-     * the bot's {@code params} package, never by hand and never in the starting copy. It belongs to the value, so a
-     * host's fit keeps it with the value and setting the value back to its starting one takes it away. A plugin reads
-     * it to tell how old a value is.
+     * When a run last read this fact (2026-11-04): only the host writes it, on the method of a fact a run starts with
+     * (plan {@code 2026-12-04-params-variants.md} phase 4), never by hand. A plugin reads it to tell how old a value
+     * is.
      */
     @Documented
     @Retention(RetentionPolicy.RUNTIME)
@@ -167,6 +166,24 @@ public @interface Param {
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.ANNOTATION_TYPE)
     @interface WrittenByRun {}
+
+    /**
+     * What a group only a run writes ({@link WrittenByRun}) depends on (2026-12-04, spec
+     * {@code 2026-12-04-params-variants-design.md} § Facts): the types of the bot's parameters whose starting values
+     * file its values, so a fact read with one account is never seen by a run with another. The host keeps a run's
+     * facts in a folder named by a hash of those values, never the values themselves; with no such parameter, or each
+     * at its default, the folder is {@code default}. Put on a plugin's group annotation it is that annotation's default
+     * ({@code @Facts} is keyed by the SDK's {@code Account}); put on a group it wins for that group, {@code
+     * @Param.KeyedBy({})} sharing its facts between every run.
+     */
+    @Documented
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.TYPE)
+    @interface KeyedBy {
+
+        /** The types of the parameters the values depend on. */
+        Class<?>[] value();
+    }
 
     /**
      * When a parameter changes (2026-11-04): it is never "set by the user or by the code", but edited outside a run

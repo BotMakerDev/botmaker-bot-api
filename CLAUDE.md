@@ -23,8 +23,9 @@ the same classes.
   `Claims.serve`); with none (a test, a plain `java`), each answers what a run alone would.
 - `Params` keeps the run's memory itself (`ParamsMemory`: values set, kept time, staleness, parts, a reloaded
   generation; 2026-11-29), memory only since 2026-12-04: a value set lasts the run, and keeping one for the next run is
-  the host's (plan `2026-12-04-params-variants.md`), told each set and forget of a parameter that is not a fact by the
-  `ParamsMemory.Kept` the agent installs (`keepWith`). Two doors are found by `ServiceLoader`: `ValueSpeller` spells a
+  the host's (plan `2026-12-04-params-variants.md`), told each set and forget of a parameter, a fact's with its read
+  time, by the `ParamsMemory.Kept` the agent installs (`keepWith`). `@Param.KeyedBy` says what a fact group's values
+  are filed by (on a plugin's group annotation its default: the SDK's `@Facts` is keyed by `Account`). Two doors are found by `ServiceLoader`: `ValueSpeller` spells a
   call's value as Java (plugin-host's `RunSpeller`), `Refresh` knows the game's facts (the SDK's `SdkRefresh`; none: no
   group is facts, `refresh` is `known`).
 
