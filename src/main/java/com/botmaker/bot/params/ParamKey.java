@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -62,7 +63,7 @@ public record ParamKey(Coordinate owner, String id) {
         Annotation mark = marks.getFirst();
         Optional<String> id = constant(mark);
         Optional<Coordinate> owner = mark.annotationType().isAnnotationPresent(Param.Marker.class)
-                ? botOwner()
+                ? libraryOwner(mark.annotationType()).or(ParamKey::botOwner)
                 : pluginOwner(mark.annotationType());
         return owner.flatMap(who -> id.map(constant -> new ParamKey(who, constant)));
     }
@@ -111,16 +112,36 @@ public record ParamKey(Coordinate owner, String id) {
     }
 
     private static Optional<Coordinate> readPluginOwner(Class<?> marker) {
-        CodeSource source = marker.getProtectionDomain() == null ? null : marker.getProtectionDomain().getCodeSource();
-        if (source == null || source.getLocation() == null) return Optional.empty();
+        List<Pom> poms = pomsBeside(marker);
+        Optional<Pom> declaring = poms.stream().filter(Pom::declaresPlugin).findFirst();
+        if (declaring.isPresent()) return Optional.of(declaring.get().coordinate());
+        return poms.size() == 1 ? Optional.of(poms.getFirst().coordinate()) : Optional.empty();
+    }
+
+    /**
+     * The coordinate of the library-bot whose classes hold the bot marker {@code marker} (plan phase 5h): the host
+     * compiles a linked library with its pom as {@code META-INF/maven/<g>/<a>/pom.xml}, so the library owns its ids in
+     * every bot that links it. Only a pom declaring {@code <botmaker.library>} counts: the running bot's own marker,
+     * whose classes carry no such pom, is {@link #BOT_PROPERTY}'s.
+     */
+    private static Optional<Coordinate> libraryOwner(Class<?> marker) {
+        return LIBRARY_OWNERS.computeIfAbsent(marker, type -> pomsBeside(type).stream()
+                .filter(Pom::declaresLibrary).findFirst().map(Pom::coordinate));
+    }
+
+    private static final Map<Class<?>, Optional<Coordinate>> LIBRARY_OWNERS = new ConcurrentHashMap<>();
+    private static final Pattern LIBRARY = Pattern.compile(
+            "<botmaker\\.library>\\s*true\\s*</botmaker\\.library>", Pattern.CASE_INSENSITIVE);
+
+    /** The poms of the jar or folder {@code type} was loaded from; none when it cannot be read. */
+    private static List<Pom> pomsBeside(Class<?> type) {
+        CodeSource source = type.getProtectionDomain() == null ? null : type.getProtectionDomain().getCodeSource();
+        if (source == null || source.getLocation() == null) return List.of();
         try {
             Path where = Path.of(source.getLocation().toURI());
-            List<Pom> poms = Files.isDirectory(where) ? folderPoms(where) : jarPoms(where);
-            Optional<Pom> declaring = poms.stream().filter(Pom::declaresPlugin).findFirst();
-            if (declaring.isPresent()) return Optional.of(declaring.get().coordinate());
-            return poms.size() == 1 ? Optional.of(poms.getFirst().coordinate()) : Optional.empty();
+            return Files.isDirectory(where) ? folderPoms(where) : jarPoms(where);
         } catch (IOException | URISyntaxException | RuntimeException unreadable) {
-            return Optional.empty();
+            return List.of();
         }
     }
 
@@ -142,6 +163,11 @@ public record ParamKey(Coordinate owner, String id) {
 
         boolean declaresPlugin() {
             return text.contains("<botmaker.plugin>");
+        }
+
+        /** As the host reads it: the property's text, trimmed, {@code true} in any case. */
+        boolean declaresLibrary() {
+            return LIBRARY.matcher(text).find();
         }
     }
 

@@ -9,6 +9,9 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
 ### Added
 
+- `ParamKey.of` knows a library-bot's marker (2026-12-05, plan `2026-12-04-params-variants.md` phase 5h): a bot
+  marker whose classes carry a pom declaring `<botmaker.library>true</botmaker.library>` (as the host compiles a linked
+  library) is owned by that library, in whatever bot runs it; any other bot marker stays `botmaker.bot`'s.
 - `ParamsMemory.heard(Method, Object, long)`, `ParamsMemory.parameter(ParamKey)` and `ValueSpeller.value(Type, String)`
   (2026-12-05, plan `2026-12-04-params-variants.md` phase 5g): a reading of a shared fact another live run kept is
   pushed into this run's memory, read by the run's own grammar, and held only when newer than what the run holds; it is
