@@ -27,6 +27,9 @@ class CoordinateTest {
         assertThrows(IllegalArgumentException.class, () -> Coordinate.of("g", "."));
         assertThrows(IllegalArgumentException.class, () -> Coordinate.of("g", "a/b"));
         assertThrows(IllegalArgumentException.class, () -> Coordinate.of("", "bot"));
+        assertThrows(IllegalArgumentException.class, () -> Coordinate.of(".git", "bot"));
+        assertThrows(IllegalArgumentException.class, () -> Coordinate.of("g", "..."));
+        assertThrows(IllegalArgumentException.class, () -> Coordinate.of("g", "bot."));
     }
 
     @Test

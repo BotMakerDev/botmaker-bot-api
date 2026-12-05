@@ -8,8 +8,8 @@ import java.util.regex.Pattern;
 
 /**
  * A bot's or a plugin's Maven identity, {@code groupId:artifactId}: whose a parameter is, which bot a call runs. The one
- * place a coordinate is checked: each part is a Maven coordinate's ({@code [A-Za-z0-9_.-]+}, never {@code .} or
- * {@code ..}), so a host may make it a folder name. Equal by both parts.
+ * place a coordinate is checked: each part is a Maven coordinate's ({@code [A-Za-z0-9_.-]+}, never starting or
+ * ending with a dot), so a host may make it a folder name. Equal by both parts.
  */
 public final class Coordinate implements Comparable<Coordinate> {
 
@@ -47,7 +47,9 @@ public final class Coordinate implements Comparable<Coordinate> {
     }
 
     private static String part(String part, String what) {
-        if (part == null || !PART.matcher(part).matches() || part.equals(".") || part.equals("..")) {
+        // A leading or trailing dot is no Maven coordinate's, and as a folder it is hidden (.git), the parent (..), or,
+        // on Windows, another folder than the one named (a.).
+        if (part == null || !PART.matcher(part).matches() || part.startsWith(".") || part.endsWith(".")) {
             throw new IllegalArgumentException("Not a Maven " + what + ": " + part);
         }
         return part;

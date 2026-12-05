@@ -7,6 +7,11 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
 ## [Unreleased]
 
+### Changed
+
+- `Coordinate` refuses a part that starts or ends with a dot (`.git`, `...`, `bot.`), not only `.` and `..`
+  (2026-12-05, plan `2026-12-04-params-variants.md` phase 9 audit): a host makes each part a folder name.
+
 ### Added
 
 - `ParamKey.of` knows a library-bot's marker (2026-12-05, plan `2026-12-04-params-variants.md` phase 5h): a bot
