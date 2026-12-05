@@ -8,15 +8,11 @@ import java.util.OptionalLong;
 import java.util.ServiceLoader;
 
 /**
- * What only a runtime that reads the game knows of a parameter: which groups are game facts, how long a reading of
- * one holds, and how to read it again (the SDK's screens and readouts, 2026-11-29). Implemented by the bot's runtime
- * only, found by {@link ServiceLoader}; with none, no group is a group of facts and {@link Params#refresh} answers
- * {@link Params#known}.
+ * What only a runtime that reads the game knows of a fact ({@link Facts}): how long a reading of one holds, and how to
+ * read it again (the SDK's screens and readouts, 2026-11-29). Implemented by the bot's runtime only, found by
+ * {@link ServiceLoader}; with none, a fact never goes stale and {@link Params#refresh} answers {@link Params#known}.
  */
 public interface Refresh {
-
-    /** Whether {@code group} is a group of game facts, unknown until a run writes them. */
-    boolean isFacts(Class<?> group);
 
     /** How long a reading of {@code parameter} holds; empty when nothing reads it, so it never goes stale. */
     OptionalLong holdsMs(Method parameter);

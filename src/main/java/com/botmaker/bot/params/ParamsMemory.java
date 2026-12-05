@@ -121,7 +121,7 @@ public final class ParamsMemory {
     public static <G, T> Optional<T> known(Serializable reference, Function<G, T> method) {
         if (partOf(reference).isPresent()) return Optional.ofNullable(get(reference, method));
         Method parameter = parameterOf(reference);
-        if (!Found.REFRESH.isFacts(parameter.getDeclaringClass())) return Optional.ofNullable(get(reference, method));
+        if (!parameter.getDeclaringClass().isAnnotationPresent(Facts.class)) return Optional.ofNullable(get(reference, method));
         OptionalLong at = keptAt(parameter);
         boolean answers = at.isPresent() && !stale(parameter, at.getAsLong());
         return answers ? Optional.ofNullable(get(reference, method)) : Optional.empty();
@@ -179,8 +179,8 @@ public final class ParamsMemory {
 
     /**
      * What keeps a run's change of a parameter for the next runs: the host's, installed by the run's agent before the
-     * bot's {@code main} ({@link #keepWith}). A fact is told too: the host files it by what its group is keyed by
-     * ({@link Param.KeyedBy}), with the time it was read.
+     * bot's {@code main} ({@link #keepWith}). A fact is told too: the host files it by its group's scope, with the
+     * time it was read.
      */
     public interface Kept {
 
@@ -417,11 +417,6 @@ public final class ParamsMemory {
     private static final class Found {
 
         static final Refresh REFRESH = Doors.find(Refresh.class, new Refresh() {
-            @Override
-            public boolean isFacts(Class<?> group) {
-                return false;
-            }
-
             @Override
             public OptionalLong holdsMs(Method parameter) {
                 return OptionalLong.empty();

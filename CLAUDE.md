@@ -28,10 +28,12 @@ the same classes.
 - `Params` keeps the run's memory itself (`ParamsMemory`: values set, kept time, staleness, parts, a reloaded
   generation; 2026-11-29), memory only since 2026-12-04: a value set lasts the run, and keeping one for the next run is
   the host's (plan `2026-12-04-params-variants.md`), told each set and forget of a parameter, a fact's with its read
-  time, by the `ParamsMemory.Kept` the agent installs (`keepWith`). `@Param.KeyedBy` says what a fact group's values
-  are filed by (on a plugin's group annotation its default: the SDK's `@Facts` is keyed by `Account`). Two doors are found by `ServiceLoader`: `ValueSpeller` spells a
-  call's value as Java (plugin-host's `RunSpeller`), `Refresh` knows the game's facts (the SDK's `SdkRefresh`; none: no
-  group is facts, `refresh` is `known`).
+  time, by the `ParamsMemory.Kept` the agent installs (`keepWith`). A fact is the bot's, whatever its plugins (2026-12-05, plan
+  phase 5e, the user's call): a group marked `params.Facts`, whose `scope` names the `keys.Key` types it is filed by
+  beside the run's own scope; `@Param.WrittenByRun`, `@Param.KeyedBy` and the SDK's own `@Facts` are gone. Two doors
+  are found by `ServiceLoader`: `ValueSpeller` spells a call's value as Java (plugin-host's `RunSpeller`), `Refresh`
+  says how long a fact's reading holds and reads it again (the SDK's `SdkRefresh`; none: never stale, `refresh` is
+  `known`).
 
 ## Rules
 

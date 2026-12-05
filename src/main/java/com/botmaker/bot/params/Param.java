@@ -157,35 +157,6 @@ public @interface Param {
     @interface Marker {}
 
     /**
-     * Put on a plugin's own group annotation to say that only a run writes the values of a group it marks
-     * (2026-11-09): the SDK's {@code @Facts}, what a bot read of the game. A host locks such a group's code whole,
-     * as it locks a plugin's file, so nobody types a value the run will overwrite; the Parameters window shows the
-     * values, read-only. A plugin needs nothing else: the host finds the mark on the annotation the bot wrote.
-     */
-    @Documented
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.ANNOTATION_TYPE)
-    @interface WrittenByRun {}
-
-    /**
-     * What a group only a run writes ({@link WrittenByRun}) depends on (2026-12-04, spec
-     * {@code 2026-12-04-params-variants-design.md} § Facts): the types of the bot's parameters whose starting values
-     * file its values, so a fact read with one account is never seen by a run with another. The host keeps a run's
-     * facts in a folder named by a hash of those values, never the values themselves; with no such parameter, or each
-     * at its default, the folder is {@code default}. Put on a plugin's group annotation it is that annotation's default
-     * ({@code @Facts} is keyed by the SDK's {@code Account}); put on a group it wins for that group, {@code
-     * @Param.KeyedBy({})} sharing its facts between every run.
-     */
-    @Documented
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.TYPE)
-    @interface KeyedBy {
-
-        /** The types of the parameters the values depend on. */
-        Class<?>[] value();
-    }
-
-    /**
      * When a parameter changes (2026-11-04): it is never "set by the user or by the code", but edited outside a run
      * or written during one.
      *

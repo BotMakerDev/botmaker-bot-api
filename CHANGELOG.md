@@ -24,11 +24,14 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 - `ParamsMemory.Kept` and `keepWith` (2026-12-04, plan `2026-12-04-params-variants.md` phase 3): the host hears each
   set and forget of a parameter, and keeps it for the next runs. Since phase 4 a fact is told too, and `Kept.set`
   carries the time it was made (`atMillis`), the fact's read time.
-- `@Param.KeyedBy` (2026-12-04, phase 4): the types of the parameters a fact group's values are filed by, so a fact
-  read with one account is not seen by a run with another; on a plugin's group annotation it is that annotation's
-  default, and a group's own wins.
+- `params.Facts` (2026-12-05, plan phase 5e): a fact is the bot's, whatever its plugins. `@Facts(scope = …)` on a
+  `@Param` group makes its values facts, written by runs only and kept on this PC by the run's own scope and the run's
+  value of each `keys.Key` type named (`Key.Identity` by default).
 
 ### Removed
+
+- `@Param.WrittenByRun` and `Refresh.isFacts` (2026-12-05, phase 5e): a group is facts when it carries `params.Facts`,
+  which bot-api reads itself; a runtime's `Refresh` only says how long a reading holds and reads it again.
 
 - `ParamsWriter` (2026-12-04): a value set during a run lasts the run and is written into no file (`ParamsMemory` is
   memory only; its write-behind, `REWRITE_AFTER_MS` and the unwritten warning are gone). Spelling a call's value moved
