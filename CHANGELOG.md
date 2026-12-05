@@ -9,6 +9,10 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
 ### Added
 
+- `ParamsMemory.heard(Method, Object, long)`, `ParamsMemory.parameter(ParamKey)` and `ValueSpeller.value(Type, String)`
+  (2026-12-05, plan `2026-12-04-params-variants.md` phase 5g): a reading of a shared fact another live run kept is
+  pushed into this run's memory, read by the run's own grammar, and held only when newer than what the run holds; it is
+  never told back to the host.
 - `keys.Key` and `Key.Identity` (2026-12-05, plan `2026-12-04-params-variants.md` phase 5d): a type the bot's author
   makes, such as a record `Shapes.Server`, whose value is one of the run's keys. A run's value of a key is its
   parameter of that type; a plugin's session lock names a key by its type, and the host fills it from the run, kept

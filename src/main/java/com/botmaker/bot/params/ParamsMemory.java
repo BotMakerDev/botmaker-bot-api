@@ -14,13 +14,11 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
@@ -41,8 +39,10 @@ public final class ParamsMemory {
     private static final Map<Class<?>, Part> PARTS = new ConcurrentHashMap<>();
     private static volatile List<Class<?>> groups = List.of();
     private static final Map<Method, Held> SET = new HashMap<>();
-    /** What this run forgot: what it was compiled with no longer counts. */
-    private static final Set<Method> FORGOTTEN = new HashSet<>();
+    /** What this run forgot, with when: what it was compiled with no longer counts, nor a reading heard older. */
+    private static final Map<Method, Long> FORGOTTEN = new HashMap<>();
+    /** The loader of the bot's classes now, once a generation loaded them again; null for the first. */
+    private static ClassLoader generation;
     private static LongSupplier clock = System::currentTimeMillis;
 
     /** A value this run set, and when it was last read or set. */
@@ -69,8 +69,8 @@ public final class ParamsMemory {
         requireDuringRun(parameter, "set");
         // The generics let a String through to any parameter (T widens to Object); the writer would spell some such
         // text as Java, and the next read of the value would not be of the parameter's type.
-        Class<?> type = MethodType.methodType(parameter.getReturnType()).wrap().returnType();
-        if (value == null ? parameter.getReturnType().isPrimitive() : !type.isInstance(value)) {
+        if (!holds(parameter, value)) {
+            Class<?> type = MethodType.methodType(parameter.getReturnType()).wrap().returnType();
             throw new IllegalArgumentException(name(parameter) + " holds a " + type.getSimpleName() + ", not "
                     + (value == null ? "null" : "a " + value.getClass().getSimpleName()) + ".");
         }
@@ -81,6 +81,30 @@ public final class ParamsMemory {
             // Told under the lock: two threads' changes reach the host in the order this memory took them.
             kept.set(parameter, value, at);
         }
+    }
+
+    /**
+     * Hears {@code value} of {@code parameter}, a reading another run kept at {@code atMillis} (2026-12-05, spec
+     * {@code 2026-12-04-params-variants-design.md} § Live runs): held only when newer than what this run holds, and
+     * never told to the host, whose store it came from. False when ignored: older, or not of the parameter's type.
+     */
+    public static synchronized boolean heard(Method parameter, Object value, long atMillis) {
+        if (!holds(parameter, value)) return false;
+        // A method of classes a later generation replaced: held under it, no read would find it.
+        if (generation != null && parameter.getDeclaringClass().getClassLoader() != generation) return false;
+        OptionalLong holds = keptAt(parameter);
+        if (holds.isPresent() && holds.getAsLong() >= atMillis) return false;
+        Long forgot = FORGOTTEN.get(parameter);
+        if (forgot != null && forgot >= atMillis) return false;
+        SET.put(parameter, new Held(value, atMillis));
+        FORGOTTEN.remove(parameter);
+        return true;
+    }
+
+    /** Whether {@code parameter} can hold {@code value}: of its type, and null only for an object. */
+    private static boolean holds(Method parameter, Object value) {
+        Class<?> type = MethodType.methodType(parameter.getReturnType()).wrap().returnType();
+        return value == null ? !parameter.getReturnType().isPrimitive() : type.isInstance(value);
     }
 
     /** What this run set for {@code parameter}, or empty. */
@@ -140,7 +164,7 @@ public final class ParamsMemory {
         Held held = SET.get(parameter);
         if (held != null) return OptionalLong.of(held.at());
         Param.Kept kept = parameter.getAnnotation(Param.Kept.class);
-        if (kept == null || FORGOTTEN.contains(parameter)) return OptionalLong.empty();
+        if (kept == null || FORGOTTEN.containsKey(parameter)) return OptionalLong.empty();
         try {
             return OptionalLong.of(Instant.parse(kept.at()).toEpochMilli());
         } catch (DateTimeParseException unreadable) {
@@ -172,7 +196,7 @@ public final class ParamsMemory {
         requireDuringRun(parameter, "forget");
         synchronized (ParamsMemory.class) {
             SET.remove(parameter);
-            FORGOTTEN.add(parameter);
+            FORGOTTEN.put(parameter, clock.getAsLong());
             kept.forgot(parameter);
         }
     }
@@ -191,7 +215,7 @@ public final class ParamsMemory {
         void forgot(Method parameter);
     }
 
-    private static volatile Kept kept = new Kept() {
+    private static final Kept NO_HOST = new Kept() {
         @Override
         public void set(Method parameter, Object value, long atMillis) {
             // No host: a value set lasts the run.
@@ -202,6 +226,7 @@ public final class ParamsMemory {
             // No host: nothing to forget beyond the run.
         }
     };
+    private static volatile Kept kept = NO_HOST;
 
     /** Installs the host's {@link Kept}, which hears each later set and forget of a parameter, a fact's too. */
     public static void keepWith(Kept to) {
@@ -324,6 +349,24 @@ public final class ParamsMemory {
         PARTS.clear();
     }
 
+    /**
+     * The parameter of the {@link #groups} whose key is {@code key}, the first one; empty when none is, and while the
+     * groups are of classes a generation loaded again, until the runtime gives the new ones.
+     */
+    public static Optional<Method> parameter(ParamKey key) {
+        ClassLoader now;
+        synchronized (ParamsMemory.class) {
+            now = generation;
+        }
+        for (Class<?> group : groups) {
+            if (now != null && group.getClassLoader() != now) continue;
+            for (Method each : group.getDeclaredMethods()) {
+                if (ParamKey.of(each).filter(key::equals).isPresent()) return Optional.of(each);
+            }
+        }
+        return Optional.empty();
+    }
+
     /** The whole value of {@code parameter}: what this run set, else what its method answers. */
     private static Object whole(Method parameter) {
         synchronized (ParamsMemory.class) {
@@ -351,9 +394,14 @@ public final class ParamsMemory {
         return parameter.getDeclaringClass().getSimpleName() + "." + parameter.getName();
     }
 
-    /** Forgets what this run set, forgot and found, and times it by the system clock: a new run, for a test. */
+    /**
+     * Forgets what this run set, forgot and found, and its host's {@link Kept}, and times it by the system clock: a new
+     * run, for a test.
+     */
     public static synchronized void startOver() {
         clock = System::currentTimeMillis;
+        kept = NO_HOST;
+        generation = null;
         SET.clear();
         FORGOTTEN.clear();
         REFERENCES.clear();
@@ -380,10 +428,11 @@ public final class ParamsMemory {
                 .ifPresent(moved -> set.put(now, moved))));
         SET.clear();
         SET.putAll(set);
-        Set<Method> forgotten = new HashSet<>();
-        FORGOTTEN.forEach(parameter -> again(parameter, loader).ifPresent(forgotten::add));
+        Map<Method, Long> forgotten = new HashMap<>();
+        FORGOTTEN.forEach((parameter, at) -> again(parameter, loader).ifPresent(now -> forgotten.put(now, at)));
         FORGOTTEN.clear();
-        FORGOTTEN.addAll(forgotten);
+        FORGOTTEN.putAll(forgotten);
+        generation = loader;
     }
 
     /** {@code held} for the reloaded classes: as it is, an enum constant of the bot's by name, or empty. */
