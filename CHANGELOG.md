@@ -14,6 +14,10 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
 ### Added
 
+- `pools.Rests` (2026-12-06, plan `2026-12-06-tool-walks-and-rests.md` phase 2): `rest(Farm::account, time, why)` or
+  `rest(GoogleAccount.class, time, why)` rests what a pool dealt this run, for that parameter or by the pool of that
+  type, so no run of any bot on this computer is dealt it until its time (an account Google locked for hours). Served
+  by the run's agent through `Rests.serve`, as `Claims` is; with none, nothing rests and the run's error stream says so.
 - `ParamKey.of` knows a library-bot's marker (2026-12-05, plan `2026-12-04-params-variants.md` phase 5h): a bot
   marker whose classes carry a pom declaring `<botmaker.library>true</botmaker.library>` (as the host compiles a linked
   library) is owned by that library, in whatever bot runs it; any other bot marker stays `botmaker.bot`'s.

@@ -19,12 +19,13 @@ the same classes.
   by key since 2026-12-04, plan `2026-12-04-params-variants.md` phase 5b). `Coordinate` is a bot's or plugin's
   `groupId:artifactId`, checked to be a folder name at construction.
 - `params`: `@Param` groups and `Params` (set, get, known, forget, refresh a parameter by its method reference);
-  `pools`: `@Pools`, `Pool`, `Claims`; `secrets`: `Secret`, a secret's name, never its value (moved in 2026-11-29);
+  `pools`: `@Pools`, `Pool`, `Claims`, `Rests` (2026-12-06: a run rests a candidate it was dealt, kept by the host
+  in its run registry); `secrets`: `Secret`, a secret's name, never its value (moved in 2026-11-29);
   `keys`: `Key` and `Key.Identity` (2026-12-05), marker interfaces a type the author makes implements so its parameter
   is one of the run's keys, which a plugin's session lock names by type.
   A condition on a parameter names the SDK's `Condition`, so it is the SDK's `Need.when`.
 - Each capability is answered by a `Service` the run's agent installs before the bot's `main` (`Calls.serve`,
-  `Claims.serve`); with none (a test, a plain `java`), each answers what a run alone would.
+  `Claims.serve`, `Rests.serve`); with none (a test, a plain `java`), each answers what a run alone would.
 - `Params` keeps the run's memory itself (`ParamsMemory`: values set, kept time, staleness, parts, a reloaded
   generation; 2026-11-29), memory only since 2026-12-04: a value set lasts the run, and keeping one for the next run is
   the host's (plan `2026-12-04-params-variants.md`), told each set and forget of a parameter, a fact's with its read
