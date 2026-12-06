@@ -51,6 +51,13 @@ class RestsTest {
         assertEquals(Farm.class.getName() + "#account", Rests.keyOf(Rests.methodOf(reference)));
     }
 
+    @Test
+    void theRunsIdentityRestsOnlyThroughAHost() {
+        assertFalse(Rests.restIdentity(Duration.ofHours(1), "locked"), "no agent");
+        assertThrows(IllegalArgumentException.class, () -> Rests.restIdentity(Duration.ZERO, "locked"));
+        assertThrows(IllegalArgumentException.class, () -> Rests.restIdentity(Duration.ofHours(1), ""));
+    }
+
     /** The agent's service gets the type's binary name; a second service is refused. In a loader of its own. */
     @Test
     void aServedServiceIsAskedAndASecondIsRefused() throws Exception {
@@ -61,6 +68,7 @@ class RestsTest {
             List<Object> asked = new ArrayList<>();
             Object served = Proxy.newProxyInstance(loader, new Class<?>[]{service}, (proxy, method, args) -> {
                 asked.addAll(List.of(args));
+                if (method.getName().equals("restIdentity")) return Optional.empty();
                 return "java.lang.String".equals(args[1]) ? Optional.empty() : Optional.of("holds none");
             });
             Method serve = rests.getMethod("serve", service);
@@ -70,6 +78,10 @@ class RestsTest {
             assertTrue((Boolean) rest.invoke(null, String.class, Duration.ofHours(3), " locked "));
             assertEquals(List.of(Optional.empty(), "java.lang.String", Duration.ofHours(3), "locked"), asked);
             assertFalse((Boolean) rest.invoke(null, Integer.class, Duration.ofHours(3), "locked"));
+            asked.clear();
+            Method identity = rests.getMethod("restIdentity", Duration.class, String.class);
+            assertTrue((Boolean) identity.invoke(null, Duration.ofHours(3), "locked "));
+            assertEquals(List.of(Duration.ofHours(3), "locked"), asked);
 
             InvocationTargetException again = assertThrows(InvocationTargetException.class,
                     () -> serve.invoke(null, served));

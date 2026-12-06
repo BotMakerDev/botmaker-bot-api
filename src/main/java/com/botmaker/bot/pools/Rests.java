@@ -48,11 +48,30 @@ public final class Rests {
          * @return empty when rested, else why not, in words
          */
         Optional<String> rest(Optional<String> parameter, String type, Duration time, String why);
+
+        /**
+         * Rests what this run was dealt for its identity, the bot's first parameter of a {@code Key.Identity} type in
+         * the order the host declares them, until {@code time} from now.
+         *
+         * @return empty when rested, else why not, in words
+         */
+        Optional<String> restIdentity(Duration time, String why);
     }
 
     /** A run with no agent: dealt nothing, so nothing to rest. */
-    private static final Service NONE = (parameter, type, time, why) ->
-            Optional.of("this run was started by no BotMaker host, so no pool dealt it anything");
+    private static final Service NONE = new Service() {
+        private static final String WHY = "this run was started by no BotMaker host, so no pool dealt it anything";
+
+        @Override
+        public Optional<String> rest(Optional<String> parameter, String type, Duration time, String why) {
+            return Optional.of(WHY);
+        }
+
+        @Override
+        public Optional<String> restIdentity(Duration time, String why) {
+            return Optional.of(WHY);
+        }
+    };
 
     private static volatile Service service;
 
@@ -69,6 +88,21 @@ public final class Rests {
     public static <G, T> boolean rest(Params.Of<G, T> parameter, Duration time, String why) {
         Method method = methodOf(parameter);
         return rested(Optional.of(keyOf(method)), method.getReturnType(), time, why);
+    }
+
+    /**
+     * Rests what this run was dealt for its identity, the bot's first parameter of a {@code keys.Key.Identity} type, as
+     * the host names it, for {@code time}: what a plugin's runtime rests when it knows no parameter of the bot (the
+     * SDK's end screen, an account Google locked).
+     *
+     * @param why the words every starter shows while it rests: why it may not be dealt
+     * @return {@code false} when nothing was rested, its reason on the error stream
+     * @throws IllegalArgumentException for a time not positive or blank words
+     */
+    public static boolean restIdentity(Duration time, String why) {
+        String words = checked(time, why);
+        Service served = service;
+        return said((served == null ? NONE : served).restIdentity(time, words));
     }
 
     /** How the host names a parameter in a pool's hold: {@code <group's binary name>#<method>}. */
@@ -100,11 +134,21 @@ public final class Rests {
     }
 
     private static boolean rested(Optional<String> parameter, Class<?> type, Duration time, String why) {
+        String words = checked(time, why);
+        Service served = service;
+        return said((served == null ? NONE : served).rest(parameter, type.getName(), time, words));
+    }
+
+    /** {@code why} stripped, once {@code time} and it are checked. */
+    private static String checked(Duration time, String why) {
         Objects.requireNonNull(time, "time");
         if (time.isNegative() || time.isZero()) throw new IllegalArgumentException("A rest of " + time + " is no rest");
         if (why == null || why.isBlank()) throw new IllegalArgumentException("A rest says why");
-        Service served = service;
-        Optional<String> refused = (served == null ? NONE : served).rest(parameter, type.getName(), time, why.strip());
+        return why.strip();
+    }
+
+    /** Whether nothing was refused; a refusal goes to the error stream. */
+    private static boolean said(Optional<String> refused) {
         refused.ifPresent(words -> System.err.println("[BotMaker] nothing rested: " + words));
         return refused.isEmpty();
     }
