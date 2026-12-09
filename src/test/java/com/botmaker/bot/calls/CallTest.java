@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CallTest {
 
-    private static final CalledBot BOT = CalledBot.from("g:SignIn");
+    private static final CalledBot BOT = CalledBot.from("g:SignIn:1.0");
 
     private static final ParamKey WORK = new ParamKey(Coordinate.of("g", "SignIn"), "WORK");
     private static final ParamKey SLOT = new ParamKey(Coordinate.of("g", "SignIn"), "SLOT");

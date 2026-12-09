@@ -9,6 +9,10 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
 ### Changed
 
+- `CalledBot` names one copy of a linked bot, its coordinate and the version the pom pins (2026-12-09, spec
+  `2026-12-09-called-bot-copies-design.md`): `CalledBot.from("g:a:version")`, `of(Coordinate, version)`, `version()`,
+  equal by both, so a bot may link its folder in development and a release of one bot at once, each its own
+  `Bots` constant. `from("g:a")` and `of(Coordinate)` are gone.
 - `Coordinate` refuses a part that starts or ends with a dot (`.git`, `...`, `bot.`), not only `.` and `..`
   (2026-12-05, plan `2026-12-04-params-variants.md` phase 9 audit): a host makes each part a folder name.
 

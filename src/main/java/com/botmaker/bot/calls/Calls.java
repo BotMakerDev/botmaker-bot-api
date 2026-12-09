@@ -42,13 +42,13 @@ public final class Calls {
 
     /**
      * Runs {@code bot} and waits for its end, going on only when it did what it is for: a call that failed or was
-     * stopped fails this run ({@link Ending#fail}), saying which bot and why ({@code "GoogleSignOut failed: no
+     * stopped fails this run ({@link Ending#fail}), saying which copy and why ({@code "GoogleSignOut 0.1.0 failed: no
      * account"}). The editor's built-in <i>Call a Bot</i> block, offered whatever the bot's plugins; {@code
      * bot(…).run()} is the call for code that goes on by its {@link CallResult}.
      */
     public static void call(CalledBot bot) {
         CallResult result = bot(bot).run();
-        if (!(result instanceof CallResult.Done)) Ending.fail(bot.artifactId() + " " + result.words());
+        if (!(result instanceof CallResult.Done)) Ending.fail(bot.artifactId() + " " + bot.version() + " " + result.words());
     }
 
     /**
