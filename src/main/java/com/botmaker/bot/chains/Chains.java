@@ -1,0 +1,280 @@
+// SPDX-FileCopyrightText: 2026 LiQiyeDev
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+package com.botmaker.bot.chains;
+
+import java.lang.invoke.MethodType;
+import java.lang.ref.ReferenceQueue;
+import java.lang.ref.WeakReference;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * The calls each plugin value was built by (spec {@code 2026-12-11-recorded-chains-design.md}). A plugin's build
+ * weaves every public method answering its own type so it reports here; the host reads a value off the bot's Java by
+ * calling those methods, and writes one back by editing the old calls into the recorded ones. The plugin's author
+ * writes nothing for it.
+ *
+ * <p>A value is held weakly and by identity, never in the value itself: a value nobody holds any more is forgotten,
+ * and two equal values keep their own calls.
+ */
+public final class Chains {
+
+    private static final Calls CALLS = new Calls();
+
+    private static final ClassValue<Map<String, Method>> METHODS = new ClassValue<>() {
+        @Override
+        protected Map<String, Method> computeValue(Class<?> owner) {
+            Map<String, Method> byKey = new HashMap<>();
+            for (Method method : owner.getDeclaredMethods()) {
+                if (!Modifier.isPublic(method.getModifiers())) continue;
+                method.trySetAccessible();
+                byKey.put(key(method.getName(), descriptor(method)), method);
+            }
+            return byKey;
+        }
+    };
+
+    private Chains() {}
+
+    /**
+     * What a woven method calls after its body ran: {@code result} was built by {@code name} on {@code receiver}
+     * (null for a static factory, which starts a chain). A receiver with no calls records none, so a value built by a
+     * constructor, and all built from it, stays without. Answers {@code result}.
+     */
+    public static Object record(Object receiver, Object result, Class<?> owner, String name, String descriptor,
+                                Object[] args) {
+        if (result == null || result == receiver) return result;   // a link that changed nothing adds no call
+        List<Call> before;
+        if (receiver == null) {
+            before = List.of();
+        } else {
+            before = CALLS.get(receiver);
+            if (before == null) return result;
+        }
+        // A result that has calls already is either the work of a link this one is made of (free() over with(…):
+        // the outer call replaces the inner one) or a shared value a factory hands out again, whose calls stay.
+        List<Call> had = CALLS.get(result);
+        if (had != null && !(had.size() == before.size() + 1 && had.subList(0, before.size()).equals(before))) {
+            return result;
+        }
+        Method method = METHODS.get(owner).get(key(name, descriptor));
+        if (method == null) throw new IllegalStateException("no public " + owner.getName() + "." + name + descriptor);
+        List<Call> after = new ArrayList<>(before.size() + 1);
+        after.addAll(before);
+        after.add(new Call.Invoked(method, Arrays.asList(args)));
+        CALLS.put(result, List.copyOf(after));
+        return result;
+    }
+
+    /** The calls {@code value} was built by, first the factory; empty for a value built otherwise. */
+    public static Optional<List<Call>> of(Object value) {
+        return value == null ? Optional.empty() : Optional.ofNullable(CALLS.get(value));
+    }
+
+    /**
+     * Puts {@code call} at {@code index} of {@code value}'s calls: the host's reader keeps a call it could not run, so
+     * the value's Java is written back whole.
+     */
+    public static void splice(Object value, int index, Call.Opaque call) {
+        List<Call> calls = new ArrayList<>(of(value).orElseThrow(() -> new IllegalArgumentException("no calls")));
+        if (index < 0 || index > calls.size()) throw new IllegalArgumentException("no place " + index);
+        calls.add(index, call);
+        CALLS.put(value, List.copyOf(calls));
+    }
+
+    /**
+     * The value {@code calls} build, run again from the factory, opaque calls skipped; empty when one of them throws.
+     * The host compares replays to know which call a later one overrides.
+     */
+    public static Optional<Object> replay(List<Call> calls) {
+        Object value = null;
+        for (Call call : calls) {
+            if (!(call instanceof Call.Invoked invoked)) continue;
+            boolean isStatic = Modifier.isStatic(invoked.method().getModifiers());
+            if (!isStatic && value == null) return Optional.empty();
+            try {
+                value = invoked.method().invoke(isStatic ? null : value, invoked.args().toArray());
+            } catch (IllegalAccessException | InvocationTargetException | IllegalArgumentException e) {
+                return Optional.empty();
+            }
+        }
+        return Optional.ofNullable(value);
+    }
+
+    /**
+     * {@code calls} without the ones a later call overrides, so a write edits where the author wrote: a later call of
+     * the same method that leaves the value equal in an earlier one's place moves there ({@code .then(A)} edited to
+     * {@code .then(B)} keeps its line); then any call whose removal leaves the value equal goes. The factory and the
+     * opaque calls stay. A type without {@code equals} compares by identity, so nothing goes.
+     */
+    public static List<Call> compact(List<Call> calls) {
+        Optional<Object> target = replay(calls);
+        if (target.isEmpty()) return calls;
+        List<Call> kept = new ArrayList<>(calls);
+        boolean changed = true;
+        while (changed) {
+            changed = moved(kept, target.get()) || dropped(kept, target.get());
+        }
+        return List.copyOf(kept);
+    }
+
+    private static boolean moved(List<Call> kept, Object target) {
+        for (int i = 1; i < kept.size(); i++) {
+            if (!(kept.get(i) instanceof Call.Invoked earlier)) continue;
+            for (int j = kept.size() - 1; j > i; j--) {
+                if (!(kept.get(j) instanceof Call.Invoked later) || !later.method().equals(earlier.method())) continue;
+                List<Call> trial = new ArrayList<>(kept);
+                trial.set(i, later);
+                trial.remove(j);
+                if (target.equals(replay(trial).orElse(null))) {
+                    kept.clear();
+                    kept.addAll(trial);
+                    return true;
+                }
+                break;
+            }
+        }
+        return false;
+    }
+
+    private static boolean dropped(List<Call> kept, Object target) {
+        for (int i = 1; i < kept.size(); i++) {
+            if (!(kept.get(i) instanceof Call.Invoked)) continue;
+            List<Call> trial = new ArrayList<>(kept);
+            trial.remove(i);
+            if (target.equals(replay(trial).orElse(null))) {
+                kept.remove(i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * {@code value} without its call at {@code index}: what an editor's "remove" does, since no plugin method undoes a
+     * link. Refused for the factory and for an opaque call.
+     */
+    public static <T> T without(T value, int index) {
+        return rebuilt(value, index, null);
+    }
+
+    /**
+     * {@code value} with its call at {@code index} given {@code args} instead: an editor's change of one call. One
+     * element per parameter, a varargs array as one element.
+     */
+    public static <T> T withArgs(T value, int index, List<?> args) {
+        return rebuilt(value, index, args.toArray());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T rebuilt(T value, int index, Object[] args) {
+        List<Call> calls = of(value).orElseThrow(() -> new IllegalArgumentException("the value has no calls"));
+        if (index < 0 || index >= calls.size()) throw new IllegalArgumentException("no call " + index);
+        if (!(calls.get(index) instanceof Call.Invoked invoked)) {
+            throw new IllegalArgumentException("call " + index + " is held as its text only");
+        }
+        if (args == null && index == 0) throw new IllegalArgumentException("the factory cannot be removed");
+        List<Call> edited = new ArrayList<>(calls);
+        if (args == null) edited.remove(index);
+        else edited.set(index, new Call.Invoked(invoked.method(), Arrays.asList(args)));
+        T rebuilt = (T) replay(edited).orElseThrow(() -> new IllegalArgumentException("the edited calls fail"));
+        for (int i = 0; i < edited.size(); i++) {
+            if (edited.get(i) instanceof Call.Opaque opaque) splice(rebuilt, i, opaque);
+        }
+        return rebuilt;
+    }
+
+    /**
+     * The bot's constant {@code name} as a value of {@code type}: what the host reads {@code Goals.GOOGLE_LINKED}
+     * as, through the {@code $named} factory the weaver gives each type. It is written back as {@code name}; a run
+     * never builds one.
+     */
+    public static <T> T named(Class<T> type, String name) {
+        Method factory = namedFactory(type)
+                .orElseThrow(() -> new IllegalArgumentException(type.getName() + " cannot hold a constant's name"));
+        try {
+            return type.cast(factory.invoke(null, name));
+        } catch (IllegalAccessException | InvocationTargetException e) {
+            throw new IllegalStateException(type.getName() + ".$named", e);
+        }
+    }
+
+    /** Whether {@code type} was woven with a {@code $named} factory, so a constant of it can be read. */
+    public static boolean woven(Class<?> type) {
+        return namedFactory(type).isPresent();
+    }
+
+    private static Optional<Method> namedFactory(Class<?> type) {
+        return Optional.ofNullable(METHODS.get(type).get(key("$named",
+                "(Ljava/lang/String;)" + type.descriptorString())));
+    }
+
+    static int size() {
+        return CALLS.size();
+    }
+
+    private static String key(String name, String descriptor) {
+        return name + descriptor;
+    }
+
+    private static String descriptor(Method method) {
+        return MethodType.methodType(method.getReturnType(), method.getParameterTypes()).toMethodDescriptorString();
+    }
+
+    /** A map from values, held weakly and compared by identity, to their calls. */
+    private static final class Calls {
+
+        private final Map<Key, List<Call>> map = new HashMap<>();
+        private final ReferenceQueue<Object> cleared = new ReferenceQueue<>();
+
+        synchronized List<Call> get(Object value) {
+            expunge();
+            return map.get(new Key(value, null));
+        }
+
+        synchronized void put(Object value, List<Call> calls) {
+            expunge();
+            map.put(new Key(value, cleared), calls);
+        }
+
+        synchronized int size() {
+            expunge();
+            return map.size();
+        }
+
+        private void expunge() {
+            for (Object gone; (gone = cleared.poll()) != null; ) map.remove(gone);
+        }
+    }
+
+    private static final class Key extends WeakReference<Object> {
+
+        private final int hash;
+
+        Key(Object value, ReferenceQueue<Object> queue) {
+            super(value, queue);
+            this.hash = System.identityHashCode(value);
+        }
+
+        @Override
+        public int hashCode() {
+            return hash;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) return true;
+            if (!(other instanceof Key key)) return false;
+            Object mine = get();
+            return mine != null && mine == key.get();
+        }
+    }
+}

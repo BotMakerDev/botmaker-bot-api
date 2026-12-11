@@ -7,6 +7,13 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
 ## [Unreleased]
 
+### Added
+
+- `chains.Chains` and `chains.Call` (2026-12-11, spec `2026-12-11-recorded-chains-design.md`): the calls each plugin
+  value was built by, kept weakly by identity; `record` is what a plugin's woven methods call, `of`, `replay`,
+  `compact` (a later call that overrides an earlier one takes its place), `without`/`withArgs` (an editor's remove and
+  change), `named` (a bot constant held by its name) and `splice` (a call the host could only keep as text).
+
 ### Changed
 
 - `CalledBot` names one copy of a linked bot, its coordinate and the version the pom pins (2026-12-09, spec

@@ -24,6 +24,9 @@ the same classes.
   `keys`: `Key` and `Key.Identity` (2026-12-05), marker interfaces a type the author makes implements so its parameter
   is one of the run's keys, which a plugin's session lock names by type.
   A condition on a parameter names the SDK's `Condition`, so it is the SDK's `Need.when`.
+- `chains` (2026-12-11, spec `2026-12-11-recorded-chains-design.md`): `Chains`, the calls each plugin value was built
+  by, which a plugin's woven methods report (`record`) and the host reads and writes Java from; `Call` is one of them.
+  Here because woven code links to it in every JVM that loads a plugin, and every bot has bot-api.
 - Each capability is answered by a `Service` the run's agent installs before the bot's `main` (`Calls.serve`,
   `Claims.serve`, `Rests.serve`); with none (a test, a plain `java`), each answers what a run alone would.
 - `Params` keeps the run's memory itself (`ParamsMemory`: values set, kept time, staleness, parts, a reloaded
