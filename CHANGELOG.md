@@ -10,7 +10,8 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 ### Added
 
 - `chains.Chains` and `chains.Call` (2026-12-11, spec `2026-12-11-recorded-chains-design.md`): the calls each plugin
-  value was built by, kept weakly by identity; `record` is what a plugin's woven methods call, `of`, `replay`,
+  value was built by, kept in the value's own woven field (`Chains.Recorded`), else weakly by identity; `record` is
+  what a plugin's woven methods call, its method loaded once per call site through `Chains.method`, `of`, `replay`,
   `compact` (a later call that overrides an earlier one takes its place), `without`/`withArgs` (an editor's remove and
   change), `named` (a bot constant held by its name) and `splice` (a call the host could only keep as text).
 

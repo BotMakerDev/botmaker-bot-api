@@ -3,6 +3,7 @@
 
 package com.botmaker.bot.chains;
 
+import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
@@ -22,8 +23,9 @@ import java.util.Optional;
  * calling those methods, and writes one back by editing the old calls into the recorded ones. The plugin's author
  * writes nothing for it.
  *
- * <p>A value is held weakly and by identity, never in the value itself: a value nobody holds any more is forgotten,
- * and two equal values keep their own calls.
+ * <p>A woven class keeps its calls in a field of its own ({@link Recorded}), so recording costs a run next to nothing;
+ * any other value is held weakly and by identity. Either way two equal values keep their own calls, and a value nobody
+ * holds any more is forgotten with them.
  */
 public final class Chains {
 
@@ -45,12 +47,23 @@ public final class Chains {
     private Chains() {}
 
     /**
-     * What a woven method calls after its body ran: {@code result} was built by {@code name} on {@code receiver}
-     * (null for a static factory, which starts a chain). A receiver with no calls records none, so a value built by a
-     * constructor, and all built from it, stays without. Answers {@code result}.
+     * {@link #record(Object, Object, Method, Object[])} for code the build did not weave (a test's hand-written
+     * value): the method is found by its owner, name and descriptor.
      */
     public static Object record(Object receiver, Object result, Class<?> owner, String name, String descriptor,
                                 Object[] args) {
+        Method method = METHODS.get(owner).get(key(name, descriptor));
+        if (method == null) throw new IllegalStateException("no public " + owner.getName() + "." + name + descriptor);
+        return record(receiver, result, method, args);
+    }
+
+    /**
+     * What a woven method calls after its body ran: {@code result} was built by {@code method} on {@code receiver}
+     * (null for a static factory, which starts a chain), from {@code args}, an array the caller gives up. A receiver
+     * with no calls records none, so a value built by a constructor, and all built from it, stays without. Answers
+     * {@code result}.
+     */
+    public static Object record(Object receiver, Object result, Method method, Object[] args) {
         if (result == null || result == receiver) return result;   // a link that changed nothing adds no call
         List<Call> before;
         if (receiver == null) {
@@ -62,16 +75,31 @@ public final class Chains {
         // A result that has calls already is either the work of a link this one is made of (free() over with(…):
         // the outer call replaces the inner one) or a shared value a factory hands out again, whose calls stay.
         List<Call> had = CALLS.get(result);
-        if (had != null && !(had.size() == before.size() + 1 && had.subList(0, before.size()).equals(before))) {
-            return result;
-        }
-        Method method = METHODS.get(owner).get(key(name, descriptor));
-        if (method == null) throw new IllegalStateException("no public " + owner.getName() + "." + name + descriptor);
-        List<Call> after = new ArrayList<>(before.size() + 1);
-        after.addAll(before);
-        after.add(new Call.Invoked(method, Arrays.asList(args)));
-        CALLS.put(result, List.copyOf(after));
+        if (had != null && !oneMore(had, before)) return result;
+        Call[] after = before.toArray(new Call[before.size() + 1]);
+        after[before.size()] = new Call.Invoked(method, Arrays.asList(args));
+        CALLS.put(result, List.of(after));
         return result;
+    }
+
+    /** Whether {@code had} is {@code before}, the same calls, and one more. */
+    private static boolean oneMore(List<Call> had, List<Call> before) {
+        if (had.size() != before.size() + 1) return false;
+        for (int i = 0; i < before.size(); i++) {
+            if (had.get(i) != before.get(i) && !had.get(i).equals(before.get(i))) return false;
+        }
+        return true;
+    }
+
+    /**
+     * The bootstrap of a woven call site's method: the wrapper loads {@code owner}'s public {@code methodName} of
+     * {@code type} once, as a dynamic constant, so recording looks nothing up.
+     */
+    public static Method method(MethodHandles.Lookup lookup, String constantName, Class<?> constantType,
+                                Class<?> owner, String methodName, MethodType type) throws NoSuchMethodException {
+        Method method = owner.getDeclaredMethod(methodName, type.parameterArray());
+        method.trySetAccessible();
+        return method;
     }
 
     /** The calls {@code value} was built by, first the factory; empty for a value built otherwise. */
@@ -229,20 +257,43 @@ public final class Chains {
         return MethodType.methodType(method.getReturnType(), method.getParameterTypes()).toMethodDescriptorString();
     }
 
-    /** A map from values, held weakly and compared by identity, to their calls. */
+    /**
+     * A value that keeps its own calls: the weaver makes every class of a plugin that a woven method may answer
+     * implement it, through a private synthetic field, so recording costs no lookup. A plugin's author never
+     * implements it; a value that does not (a lambda a factory answers) is kept in a weak map instead.
+     */
+    public interface Recorded {
+
+        /** The calls this value was built by, null when none. */
+        List<Call> $calls();
+
+        /** Sets the calls this value was built by. */
+        void $calls(List<Call> calls);
+    }
+
+    /** A map from values the weaver did not give a field, held weakly and compared by identity, to their calls. */
     private static final class Calls {
 
         private final Map<Key, List<Call>> map = new HashMap<>();
         private final ReferenceQueue<Object> cleared = new ReferenceQueue<>();
 
-        synchronized List<Call> get(Object value) {
-            expunge();
-            return map.get(new Key(value, null));
+        List<Call> get(Object value) {
+            if (value instanceof Recorded recorded) return recorded.$calls();
+            synchronized (this) {
+                expunge();
+                return map.get(new Key(value, null));
+            }
         }
 
-        synchronized void put(Object value, List<Call> calls) {
-            expunge();
-            map.put(new Key(value, cleared), calls);
+        void put(Object value, List<Call> calls) {
+            if (value instanceof Recorded recorded) {
+                recorded.$calls(calls);
+                return;
+            }
+            synchronized (this) {
+                expunge();
+                map.put(new Key(value, cleared), calls);
+            }
         }
 
         synchronized int size() {

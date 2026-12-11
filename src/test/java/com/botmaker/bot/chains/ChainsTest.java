@@ -191,6 +191,36 @@ class ChainsTest {
         assertTrue(Chains.size() <= before + 10, "entries left: " + (Chains.size() - before));
     }
 
+    @Test
+    void recordedValueKeepsItsCallsItself() {
+        int before = Chains.size();
+        Kept kept = Kept.make();
+        assertEquals(List.of("make"), names(Chains.of(kept).orElseThrow()));
+        assertEquals(kept.calls, Chains.of(kept).orElseThrow());
+        assertEquals(before, Chains.size());
+    }
+
+    /** A class as the weaver leaves it: its calls in a field of its own. */
+    public static final class Kept implements Chains.Recorded {
+
+        private List<Call> calls;
+
+        public static Kept make() {
+            return (Kept) Chains.record(null, new Kept(), Kept.class, "make",
+                    "()Lcom/botmaker/bot/chains/ChainsTest$Kept;", new Object[0]);
+        }
+
+        @Override
+        public List<Call> $calls() {
+            return calls;
+        }
+
+        @Override
+        public void $calls(List<Call> calls) {
+            this.calls = calls;
+        }
+    }
+
     private static int settledSize() throws InterruptedException {
         for (int i = 0; i < 5; i++) {
             System.gc();
