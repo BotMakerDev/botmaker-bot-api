@@ -14,6 +14,8 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
   what a plugin's woven methods call, its method loaded once per call site through `Chains.method`, `of`, `replay`,
   `compact` (a later call that overrides an earlier one takes its place), `without`/`withArgs` (an editor's remove and
   change), `named` (a bot constant held by its name) and `splice` (a call the host could only keep as text).
+- `Chains.Says` (2026-12-12, plan `2026-12-12-chain-call-rows.md` phase 1): a link's words in Studio's value editor,
+  shown under its call and in "+ add a call" instead of its javadoc's first sentence.
 
 ### Changed
 

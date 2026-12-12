@@ -3,6 +3,10 @@
 
 package com.botmaker.bot.chains;
 
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.ref.ReferenceQueue;
@@ -255,6 +259,19 @@ public final class Chains {
 
     private static String descriptor(Method method) {
         return MethodType.methodType(method.getReturnType(), method.getParameterTypes()).toMethodDescriptorString();
+    }
+
+    /**
+     * What a link does, in the words Studio's value editor shows under its call and in "+ add a call". Without it the
+     * editor shows the first sentence of the link's javadoc, read from the plugin's sources jar; a link that needs
+     * other words there, or whose plugin ships no sources, says them here.
+     */
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.METHOD)
+    public @interface Says {
+
+        /** The words, one short sentence. */
+        String value();
     }
 
     /**
