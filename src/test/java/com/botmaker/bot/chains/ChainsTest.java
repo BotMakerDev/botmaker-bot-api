@@ -124,7 +124,19 @@ class ChainsTest {
         assertEquals(5, Chains.compact(calls).size());
         HandWoven changed = Chains.withArgs(value, 4, List.of(new Cond("Progress::bound")));
         assertInstanceOf(Call.Opaque.class, Chains.of(changed).orElseThrow().get(2));
-        assertThrows(IllegalArgumentException.class, () -> Chains.without(value, 2));
+        assertThrows(IllegalArgumentException.class, () -> Chains.withArgs(value, 2, List.of("A")));
+        HandWoven unchecked = Chains.without(value, 2);
+        assertTrue(Chains.of(unchecked).orElseThrow().stream().noneMatch(Call.Opaque.class::isInstance),
+                "an opaque call is removed like any other");
+        assertEquals(4, Chains.of(unchecked).orElseThrow().size());
+    }
+
+    @Test
+    void refusedEditSaysWhy() {
+        HandWoven value = read();
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> Chains.withArgs(value, 1, List.of((Object) new String[]{""})));
+        assertEquals("empty", refused.getMessage(), "the link's own message");
     }
 
     @Test

@@ -19,6 +19,11 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
 ### Changed
 
+- `Chains.without` removes an opaque call too, and `without`/`withArgs` refuse with the failing link's own message
+  (2026-12-12, plan `2026-12-12-chain-call-rows.md` phase 2).
+
+### Changed
+
 - `CalledBot` names one copy of a linked bot, its coordinate and the version the pom pins (2026-12-09, spec
   `2026-12-09-called-bot-copies-design.md`): `CalledBot.from("g:a:version")`, `of(Coordinate, version)`, `version()`,
   equal by both, so a bot may link its folder in development and a release of one bot at once, each its own

@@ -45,6 +45,7 @@ public record HandWoven(String input, List<String> serves, String then, boolean 
     }
 
     public HandWoven serves(String... goals) {
+        if (Arrays.asList(goals).contains("")) throw new IllegalArgumentException("empty");
         List<String> all = new ArrayList<>(serves);
         all.addAll(Arrays.asList(goals));
         return rec(this, new HandWoven(input, all, then, isFree, until, ways), "serves", "[Ljava/lang/String;",

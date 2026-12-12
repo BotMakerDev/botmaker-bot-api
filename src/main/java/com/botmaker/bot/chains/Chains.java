@@ -127,18 +127,32 @@ public final class Chains {
      * The host compares replays to know which call a later one overrides.
      */
     public static Optional<Object> replay(List<Call> calls) {
+        try {
+            return Optional.ofNullable(run(calls));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    /** {@link #replay}, a refusal thrown with the failing call's own message. */
+    private static Object run(List<Call> calls) {
         Object value = null;
         for (Call call : calls) {
             if (!(call instanceof Call.Invoked invoked)) continue;
             boolean isStatic = Modifier.isStatic(invoked.method().getModifiers());
-            if (!isStatic && value == null) return Optional.empty();
+            if (!isStatic && value == null) throw new IllegalArgumentException("the chain starts on no value");
             try {
                 value = invoked.method().invoke(isStatic ? null : value, invoked.args().toArray());
-            } catch (IllegalAccessException | InvocationTargetException | IllegalArgumentException e) {
-                return Optional.empty();
+            } catch (InvocationTargetException e) {
+                Throwable cause = e.getCause();
+                String message = cause.getMessage();
+                throw new IllegalArgumentException(message == null || message.isBlank()
+                        ? invoked.method().getName() + " refused it" : message, cause);
+            } catch (IllegalAccessException | IllegalArgumentException e) {
+                throw new IllegalArgumentException(invoked.method().getName() + " cannot take these arguments", e);
             }
         }
-        return Optional.ofNullable(value);
+        return value;
     }
 
     /**
@@ -192,7 +206,8 @@ public final class Chains {
 
     /**
      * {@code value} without its call at {@code index}: what an editor's "remove" does, since no plugin method undoes a
-     * link. Refused for the factory and for an opaque call.
+     * link. An opaque call is removed like any other; the factory is refused. A refusal carries the failing link's own
+     * message.
      */
     public static <T> T without(T value, int index) {
         return rebuilt(value, index, null);
@@ -200,7 +215,8 @@ public final class Chains {
 
     /**
      * {@code value} with its call at {@code index} given {@code args} instead: an editor's change of one call. One
-     * element per parameter, a varargs array as one element.
+     * element per parameter, a varargs array as one element. Refused for an opaque call; a refusal carries the failing
+     * link's own message.
      */
     public static <T> T withArgs(T value, int index, List<?> args) {
         return rebuilt(value, index, args.toArray());
@@ -210,14 +226,17 @@ public final class Chains {
     private static <T> T rebuilt(T value, int index, Object[] args) {
         List<Call> calls = of(value).orElseThrow(() -> new IllegalArgumentException("the value has no calls"));
         if (index < 0 || index >= calls.size()) throw new IllegalArgumentException("no call " + index);
-        if (!(calls.get(index) instanceof Call.Invoked invoked)) {
-            throw new IllegalArgumentException("call " + index + " is held as its text only");
-        }
         if (args == null && index == 0) throw new IllegalArgumentException("the factory cannot be removed");
         List<Call> edited = new ArrayList<>(calls);
-        if (args == null) edited.remove(index);
-        else edited.set(index, new Call.Invoked(invoked.method(), Arrays.asList(args)));
-        T rebuilt = (T) replay(edited).orElseThrow(() -> new IllegalArgumentException("the edited calls fail"));
+        if (args == null) {
+            edited.remove(index);
+        } else if (calls.get(index) instanceof Call.Invoked invoked) {
+            edited.set(index, new Call.Invoked(invoked.method(), Arrays.asList(args)));
+        } else {
+            throw new IllegalArgumentException("call " + index + " is held as its text only");
+        }
+        T rebuilt = (T) run(edited);
+        if (rebuilt == null) throw new IllegalArgumentException("the edited calls build nothing");
         for (int i = 0; i < edited.size(); i++) {
             if (edited.get(i) instanceof Call.Opaque opaque) splice(rebuilt, i, opaque);
         }
