@@ -11,6 +11,7 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -64,8 +65,8 @@ public final class Chains {
     /**
      * What a woven method calls after its body ran: {@code result} was built by {@code method} on {@code receiver}
      * (null for a static factory, which starts a chain), from {@code args}, an array the caller gives up. A receiver
-     * with no calls records none, so a value built by a constructor, and all built from it, stays without. Answers
-     * {@code result}.
+     * with no calls records none, so a value built by a constructor inside its own class, and all built from it, stays
+     * without. Answers {@code result}.
      */
     public static Object record(Object receiver, Object result, Method method, Object[] args) {
         if (result == null || result == receiver) return result;   // a link that changed nothing adds no call
@@ -86,6 +87,17 @@ public final class Chains {
         return result;
     }
 
+    /**
+     * What a woven {@code new Owner(…)} calls once the value is built: {@code value} starts a chain at
+     * {@code constructor}, from {@code args}, an array the caller gives up. The weaver records only constructions
+     * outside the owner's own classes, so a link that builds its result by {@code new} records itself instead. A value
+     * of a subclass records nothing: its constructor is not the one the bot would write.
+     */
+    public static void built(Object value, Constructor<?> constructor, Object[] args) {
+        if (value == null || value.getClass() != constructor.getDeclaringClass()) return;
+        CALLS.put(value, List.of(new Call.Invoked(constructor, Arrays.asList(args))));
+    }
+
     /** Whether {@code had} is {@code before}, the same calls, and one more. */
     private static boolean oneMore(List<Call> had, List<Call> before) {
         if (had.size() != before.size() + 1) return false;
@@ -104,6 +116,17 @@ public final class Chains {
         Method method = owner.getDeclaredMethod(methodName, type.parameterArray());
         method.trySetAccessible();
         return method;
+    }
+
+    /**
+     * The bootstrap of a woven {@code new Owner(…)}: the call site loads {@code owner}'s public constructor of
+     * {@code type}'s parameters once, as a dynamic constant.
+     */
+    public static Constructor<?> constructor(MethodHandles.Lookup lookup, String constantName, Class<?> constantType,
+                                             Class<?> owner, MethodType type) throws NoSuchMethodException {
+        Constructor<?> constructor = owner.getConstructor(type.parameterArray());
+        constructor.trySetAccessible();
+        return constructor;
     }
 
     /** The calls {@code value} was built by, first the factory; empty for a value built otherwise. */
@@ -139,16 +162,24 @@ public final class Chains {
         Object value = null;
         for (Call call : calls) {
             if (!(call instanceof Call.Invoked invoked)) continue;
-            boolean isStatic = Modifier.isStatic(invoked.method().getModifiers());
-            if (!isStatic && value == null) throw new IllegalArgumentException("the chain starts on no value");
             try {
-                value = invoked.method().invoke(isStatic ? null : value, invoked.args().toArray());
+                if (invoked.method() instanceof Constructor<?> constructor) {
+                    // Built here, not at a woven site: recorded by hand.
+                    Object[] args = invoked.args().toArray();
+                    value = constructor.newInstance(args);
+                    built(value, constructor, args);
+                    continue;
+                }
+                Method method = (Method) invoked.method();
+                boolean isStatic = Modifier.isStatic(method.getModifiers());
+                if (!isStatic && value == null) throw new IllegalArgumentException("the chain starts on no value");
+                value = method.invoke(isStatic ? null : value, invoked.args().toArray());
             } catch (InvocationTargetException e) {
                 Throwable cause = e.getCause();
                 String message = cause.getMessage();
                 throw new IllegalArgumentException(message == null || message.isBlank()
                         ? invoked.method().getName() + " refused it" : message, cause);
-            } catch (IllegalAccessException | IllegalArgumentException e) {
+            } catch (IllegalAccessException | IllegalArgumentException | InstantiationException e) {
                 throw new IllegalArgumentException(invoked.method().getName() + " cannot take these arguments", e);
             }
         }

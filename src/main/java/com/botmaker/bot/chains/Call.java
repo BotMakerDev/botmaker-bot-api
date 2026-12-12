@@ -4,7 +4,7 @@
 package com.botmaker.bot.chains;
 
 import java.lang.reflect.Array;
-import java.lang.reflect.Method;
+import java.lang.reflect.Executable;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -16,12 +16,14 @@ import java.util.List;
 public sealed interface Call permits Call.Invoked, Call.Opaque {
 
     /**
-     * A factory or link that ran: the method and the arguments it was given, a varargs array as one argument.
+     * A factory, constructor or link that ran: the member and the arguments it was given, a varargs array as one
+     * argument.
      *
-     * @param method the public method the bot's Java names
+     * @param method the public method or constructor the bot's Java names; a constructor starts a chain as a factory
+     *               does, written {@code new Owner(…)}
      * @param args   its arguments, in order, nulls kept
      */
-    record Invoked(Method method, List<Object> args) implements Call {
+    record Invoked(Executable method, List<Object> args) implements Call {
 
         /** Copies {@code args} and the arrays in them, so a caller's array changed later changes no recorded call. */
         public Invoked {

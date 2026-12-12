@@ -6,6 +6,7 @@ package com.botmaker.bot.chains;
 import com.botmaker.bot.chains.HandWoven.Cond;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -211,6 +212,37 @@ class ChainsTest {
         assertEquals(kept.calls, Chains.of(kept).orElseThrow());
         assertEquals(before, Chains.size());
     }
+
+    @Test
+    void constructorStartsAChainAndReplays() throws Exception {
+        Constructor<HandWoven> constructor = HandWoven.class.getConstructor(String.class, List.class, String.class,
+                boolean.class, Cond.class, List.class);
+        Object[] args = {"x", List.of(), null, false, null, List.of()};
+        HandWoven built = new HandWoven("x", List.of(), null, false, null, List.of());
+        Chains.built(built, constructor, args);
+        HandWoven linked = built.then("B");
+
+        List<Call> calls = Chains.of(linked).orElseThrow();
+        assertEquals(constructor, ((Call.Invoked) calls.getFirst()).method());
+        assertEquals("thenB", names(calls).getLast());
+        HandWoven again = (HandWoven) Chains.replay(calls).orElseThrow();
+        assertEquals(linked, again);
+        assertEquals(2, Chains.of(again).orElseThrow().size());
+        assertEquals(linked, Chains.without(linked, 1).then("B"));
+    }
+
+    @Test
+    void constructorOfASupertypeRecordsNothingOnASubclass() throws Exception {
+        Sub sub = new Sub();
+        Chains.built(sub, Base.class.getConstructor(), new Object[0]);
+        assertTrue(Chains.of(sub).isEmpty());
+    }
+
+    public static class Base {
+        public Base() {}
+    }
+
+    public static final class Sub extends Base {}
 
     /** A class as the weaver leaves it: its calls in a field of its own. */
     public static final class Kept implements Chains.Recorded {

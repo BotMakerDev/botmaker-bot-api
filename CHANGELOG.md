@@ -19,6 +19,10 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
 ### Changed
 
+- **A public constructor starts a chain** (2026-12-12, plan `2026-12-11-recorded-chains.md` phase 8): woven code
+  calls `Chains.built(value, constructor, args)` after a `new X(…)` outside X's nest, so `new ImageTemplate("ore")
+  .at(…)` records its head. `Call.Invoked` holds an `Executable` (a `Method` or a `Constructor`), and `replay` builds
+  a constructor's head with `newInstance`.
 - `Chains.without` removes an opaque call too, and `without`/`withArgs` refuse with the failing link's own message
   (2026-12-12, plan `2026-12-12-chain-call-rows.md` phase 2).
 
