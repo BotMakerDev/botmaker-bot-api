@@ -7,6 +7,13 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
 ## [Unreleased]
 
+### Removed
+
+- `chains` whole (`Chains`, `Call`, `Chains.Says`, `Chains.Recorded`; 2026-12-14, plan
+  `2026-12-13-plugin-expressions.md` phase 9, never released): nothing records the calls a value was built by. A
+  plugin edits a value as the bot wrote it, the contract's `value.Expr`; the entries below that name `Chains` describe
+  the unreleased design it replaced.
+
 ### Added
 
 - `chains.Chains` and `chains.Call` (2026-12-11, spec `2026-12-11-recorded-chains-design.md`): the calls each plugin
