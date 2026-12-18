@@ -5,6 +5,12 @@ section here; the release stamps `## [Unreleased]` with the version and date.
 
 Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 
+## [Unreleased]
+
+### Added
+
+- `Doors` is public (`com.botmaker.bot.Doors`, was `params`' own): one way to find a door.
+
 ## [0.2.0] — 2026-12-14
 
 ### Removed

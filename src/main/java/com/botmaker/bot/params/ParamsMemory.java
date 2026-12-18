@@ -3,6 +3,8 @@
 
 package com.botmaker.bot.params;
 
+import com.botmaker.bot.Doors;
+
 import java.io.Serializable;
 import java.lang.invoke.MethodType;
 import java.lang.invoke.SerializedLambda;

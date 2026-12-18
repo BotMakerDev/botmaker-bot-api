@@ -1,15 +1,18 @@
 // SPDX-FileCopyrightText: 2026 LiQiyeDev
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
-package com.botmaker.bot.params;
+package com.botmaker.bot;
 
 import java.util.Iterator;
 import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
 
-/** Finds the one implementation a bot's runtime gives of a door of {@link Params} ({@link ServiceLoader}). */
-final class Doors {
-
+/**
+ * Finds the one implementation a bot's runtime gives of a door of bot-api ({@link ServiceLoader}): a job bot-api
+ * cannot do with the JDK alone, such as refreshing a fact or asking the person running the bot. Public since
+ * 2026-12-18 so each package of bot-api finds its doors the same way; a bot has no use for it.
+ */
+public final class Doors {
     private Doors() {}
 
     /**
@@ -17,7 +20,7 @@ final class Doors {
      * context loader (this class may come parent-first from a host while the runtime is a plugin's); {@code none} when
      * neither has one.
      */
-    static <S> S find(Class<S> door, S none) {
+    public static <S> S find(Class<S> door, S none) {
         ClassLoader own = Doors.class.getClassLoader();
         ClassLoader context = Thread.currentThread().getContextClassLoader();
         for (ClassLoader loader : new ClassLoader[] {own, context}) {
