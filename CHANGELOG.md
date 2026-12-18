@@ -10,6 +10,9 @@ Sections are `## [x.y.z] — YYYY-MM-DD`, newest first.
 ### Added
 
 - `Doors` is public (`com.botmaker.bot.Doors`, was `params`' own): one way to find a door.
+- `@Choices` and `Choice` (2026-12-18): a `@Choices` class of `params/` says where a list parameter's entries are
+  picked from, `Choice.from(Seen::devices).ranks(Account::codeDevices)`: a list fact the bot learned. Both ends are
+  method references; `Choice` checks them as it is built.
 
 ## [0.2.0] — 2026-12-14
 
